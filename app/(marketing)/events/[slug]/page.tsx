@@ -30,7 +30,6 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const now = new Date();
   const salesAreOpen =
     event.status === "on_sale" &&
-    event.startsAt > now &&
     event.salesOpenAt <= now &&
     event.salesCloseAt > now;
 

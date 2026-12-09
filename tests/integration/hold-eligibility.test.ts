@@ -39,17 +39,6 @@ describe("hold creation — sales eligibility gate", () => {
     await expect(attemptHold(category, phase, user.id)).rejects.toMatchObject({ code: "EVENT_SALES_CLOSED" });
   });
 
-  it("refuses new holds after the event has started", async () => {
-    const { category, phase } = await createTestCategoryWithOverrides({
-      eventStartsAt: new Date(Date.now() - 86_400_000),
-      salesOpenAt: new Date(Date.now() - 2 * 86_400_000),
-      salesCloseAt: new Date(Date.now() + 86_400_000),
-    });
-    const user = await createTestUser("legacy-event-ended");
-
-    await expect(attemptHold(category, phase, user.id)).rejects.toMatchObject({ code: "EVENT_ENDED" });
-  });
-
   it("refuses a hold in an inactive ticket category", async () => {
     const { category, phase } = await createTestCategoryWithOverrides({ categoryIsActive: false });
     const user = await createTestUser("inactive-category");

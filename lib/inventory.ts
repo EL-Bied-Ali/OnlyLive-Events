@@ -134,9 +134,6 @@ export async function createHold(input: CreateHoldInput): Promise<CreateHoldResu
     if (event.status !== "on_sale") {
       throw new ApiError(409, "EVENT_NOT_ON_SALE", "This event is not currently on sale");
     }
-    if (event.startsAt <= now) {
-      throw new ApiError(409, "EVENT_ENDED", "This event has already ended");
-    }
     if (event.salesOpenAt > now || event.salesCloseAt < now) {
       throw new ApiError(409, "EVENT_SALES_CLOSED", "Sales are not open for this event");
     }
