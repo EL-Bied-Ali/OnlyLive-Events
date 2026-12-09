@@ -4,8 +4,8 @@ import { requireAdminForPage } from "@/lib/auth/admin";
 import {
   DEFAULT_MAX_TICKETS_PER_USER,
   MAX_CONFIGURABLE_TICKETS_PER_USER,
-  formatMoroccoDateTime,
 } from "@/lib/validation/catalog";
+import { formatMoroccoDateTime } from "@/lib/datetime";
 import { AdminMutationForm } from "../AdminMutationForm";
 import { createEventAction, createVenueAction } from "../actions";
 

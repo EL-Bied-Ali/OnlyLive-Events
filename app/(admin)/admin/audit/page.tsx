@@ -1,11 +1,8 @@
 import Link from "next/link";
 import { getAuditLog, getAuditLogEntityTypes } from "@/lib/admin/audit";
+import { formatMoroccoDate } from "@/lib/datetime";
 
 export const dynamic = "force-dynamic";
-
-function formatDate(date: Date) {
-  return new Intl.DateTimeFormat("fr-MA", { dateStyle: "medium", timeStyle: "medium" }).format(date);
-}
 
 function actorLabel(entry: { actorType: string; actorId: string | null; actorName: string | null }) {
   if (entry.actorType === "system") return "Système";
@@ -59,7 +56,7 @@ export default async function AdminAuditPage({
             <tbody>
               {entries.map((entry) => (
                 <tr key={entry.id}>
-                  <td>{formatDate(entry.createdAt)}</td>
+                  <td>{formatMoroccoDate(entry.createdAt, { dateStyle: "medium", timeStyle: "medium" })}</td>
                   <td>{actorLabel(entry)}</td>
                   <td><code>{entry.action}</code></td>
                   <td>{entry.entityType} <small>{entry.entityId.slice(0, 8)}…</small></td>

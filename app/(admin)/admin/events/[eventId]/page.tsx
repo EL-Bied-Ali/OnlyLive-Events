@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireAdminForPage } from "@/lib/auth/admin";
-import { MAX_CONFIGURABLE_TICKETS_PER_USER, formatMoroccoDateTime } from "@/lib/validation/catalog";
+import { MAX_CONFIGURABLE_TICKETS_PER_USER } from "@/lib/validation/catalog";
+import { formatMoroccoDateTime } from "@/lib/datetime";
 import { AdminMutationForm } from "../AdminMutationForm";
 import {
   createCategoryAction,

@@ -1,6 +1,6 @@
 import { z } from "zod";
+import { MOROCCO_TIME_ZONE } from "@/lib/datetime";
 
-const MOROCCO_TIME_ZONE = "Africa/Casablanca";
 const LOCAL_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 
 export const DEFAULT_MAX_TICKETS_PER_USER = 10;
@@ -72,12 +72,6 @@ export function parseMoroccoDateTime(value: string): Date {
     throw new Error("This local time does not exist in Morocco");
   }
   return result;
-}
-
-export function formatMoroccoDateTime(date: Date): string {
-  const parts = zonedParts(date);
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${parts.year}-${pad(parts.month)}-${pad(parts.day)}T${pad(parts.hour)}:${pad(parts.minute)}`;
 }
 
 const localDateTimeSchema = z.string().transform((value, context) => {

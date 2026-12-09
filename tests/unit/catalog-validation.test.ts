@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   eventMutationSchema,
-  formatMoroccoDateTime,
   parseMoroccoDateTime,
   salesPhaseMutationSchema,
 } from "@/lib/validation/catalog";
+import { formatMoroccoDateTime } from "@/lib/datetime";
 
 describe("admin catalogue validation", () => {
   // Morocco reverts to UTC+0 for a government-decreed window around Ramadan

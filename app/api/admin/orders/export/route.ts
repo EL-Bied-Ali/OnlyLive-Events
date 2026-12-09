@@ -3,6 +3,7 @@ import { requireAdminRole } from "@/lib/auth/admin";
 import { iterateOrdersForExport, isOrderStatus, type OrderForExport } from "@/lib/admin/dashboard";
 import { CSV_BOM, formatCsvRow } from "@/lib/admin/csv";
 import { apiErrorResponse } from "@/lib/http/errors";
+import { formatMoroccoDateKey } from "@/lib/datetime";
 
 export const runtime = "nodejs";
 
@@ -84,7 +85,7 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    const filename = `onlylive-commandes-${new Date().toISOString().slice(0, 10)}${status ? `-${status}` : ""}.csv`;
+    const filename = `onlylive-commandes-${formatMoroccoDateKey(new Date())}${status ? `-${status}` : ""}.csv`;
 
     return new NextResponse(stream, {
       headers: {

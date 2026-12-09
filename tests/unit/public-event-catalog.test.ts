@@ -13,11 +13,15 @@ describe("public event catalogue time window", () => {
       { status: "draft", startsAt: new Date("2026-12-10T12:00:00.000Z"), slug: "draft" },
     ];
 
-    const visible = events.filter((event) => {
-      const statusMatches = where.status.in.includes(event.status as (typeof where.status.in)[number]);
-      const timeMatches = event.startsAt >= where.startsAt.gte;
-      return statusMatches && timeMatches;
+    expect(where).toEqual({
+      status: { in: ["published", "on_sale", "sold_out"] },
+      startsAt: { gte: new Date("2026-12-08T23:00:00.000Z") },
     });
+
+    const visibleStatuses = new Set<string>(["published", "on_sale", "sold_out"]);
+    const visible = events.filter(
+      (event) => visibleStatuses.has(event.status) && event.startsAt >= new Date("2026-12-08T23:00:00.000Z"),
+    );
 
     expect(visible.map(({ slug }) => slug)).toEqual(["today-started", "today-ongoing", "future"]);
   });
@@ -26,6 +30,9 @@ describe("public event catalogue time window", () => {
     const now = new Date("2026-12-09T23:00:00.000Z");
     const where = publicEventCatalogWhere(now);
 
-    expect(where.startsAt.gte).toEqual(new Date("2026-12-09T23:00:00.000Z"));
+    expect(where).toEqual({
+      status: { in: ["published", "on_sale", "sold_out"] },
+      startsAt: { gte: new Date("2026-12-09T23:00:00.000Z") },
+    });
   });
 });

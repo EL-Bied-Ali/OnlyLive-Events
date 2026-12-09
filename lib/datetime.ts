@@ -56,6 +56,13 @@ export function formatMoroccoDate(date: Date, options: Intl.DateTimeFormatOption
   }).format(date);
 }
 
+/** Returns the Casablanca calendar date in a filename-safe ISO-like format. */
+export function formatMoroccoDateKey(date: Date): string {
+  const { year, month, day } = moroccoDateParts(date);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${year}-${pad(month)}-${pad(day)}`;
+}
+
 /** Formats a Morocco wall-clock date for a datetime-local input. */
 export function formatMoroccoDateTime(date: Date): string {
   const parts = Object.fromEntries(

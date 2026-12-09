@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireAdminForPage } from "@/lib/auth/admin";
+import { formatMoroccoDate } from "@/lib/datetime";
 
 const EVENT_LABELS: Record<string, string> = {
   draft: "Brouillon",
@@ -44,7 +45,7 @@ export default async function AdminEventsPage() {
               <div>
                 <span className={`admin-status admin-status-${event.status}`}>{EVENT_LABELS[event.status]}</span>
                 <h2>{event.title}</h2>
-                <p>{event.venue.name}, {event.venue.city} · {new Intl.DateTimeFormat("fr-MA", { dateStyle: "full", timeStyle: "short" }).format(event.startsAt)}</p>
+                <p>{event.venue.name}, {event.venue.city} · {formatMoroccoDate(event.startsAt, { dateStyle: "full", timeStyle: "short" })}</p>
               </div>
               <div className="admin-event-total">
                 <strong>{event.ticketCategories.reduce((sum, category) => sum + (category.inventory?.soldQuantity ?? 0), 0)}</strong>

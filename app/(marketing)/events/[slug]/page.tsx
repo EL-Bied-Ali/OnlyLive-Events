@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { formatMoroccoDate } from "@/lib/datetime";
 import { ReserveForm } from "./ReserveForm";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +29,10 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
   const now = new Date();
   const salesAreOpen =
-    event.status === "on_sale" && event.salesOpenAt <= now && event.salesCloseAt > now;
+    event.status === "on_sale" &&
+    event.startsAt > now &&
+    event.salesOpenAt <= now &&
+    event.salesCloseAt > now;
 
   return (
     <main style={{ maxWidth: 720, margin: "0 auto", padding: "48px 16px" }}>
@@ -37,7 +41,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         {event.venue.name}, {event.venue.city}
       </p>
       <p style={{ opacity: 0.8, marginBottom: 24 }}>
-        {new Intl.DateTimeFormat("fr-MA", { dateStyle: "full", timeStyle: "short" }).format(event.startsAt)}
+        {formatMoroccoDate(event.startsAt, { dateStyle: "full", timeStyle: "short" })}
       </p>
       <p style={{ marginBottom: 32 }}>{event.description}</p>
 

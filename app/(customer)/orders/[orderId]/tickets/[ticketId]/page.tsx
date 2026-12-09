@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireCustomerForPage } from "@/lib/auth/customer";
+import { formatMoroccoDate } from "@/lib/datetime";
 import { renderTicketQrDataUrl } from "@/lib/tickets";
 
 export const dynamic = "force-dynamic";
@@ -58,7 +59,7 @@ export default async function TicketPage({
         </p>
         <p style={{ margin: 0 }}>
           <strong>Date :</strong>{" "}
-          {new Intl.DateTimeFormat("fr-MA", { dateStyle: "full", timeStyle: "short" }).format(ticket.event.startsAt)}
+          {formatMoroccoDate(ticket.event.startsAt, { dateStyle: "full", timeStyle: "short" })}
         </p>
         <p style={{ margin: 0 }}>
           <strong>Billet :</strong> {ticket.id}
