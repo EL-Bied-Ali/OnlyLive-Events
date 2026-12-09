@@ -8,10 +8,13 @@ const require = createRequire(import.meta.url);
 const prismaCliPath = resolve(dirname(require.resolve("prisma/package.json")), "build/index.js");
 const tsxCliPath = resolve(dirname(require.resolve("tsx/package.json")), "dist/cli.mjs");
 
-function runNodeCli(cliPath: string, args: string[], databaseUrl: string, commandName: string): void {
+function runNodeCli(cliPath: string, args: string[], databaseUrl: string | undefined, commandName: string): void {
   const result = spawnSync(process.execPath, [cliPath, ...args], {
     cwd: process.cwd(),
-    env: { ...process.env, DATABASE_URL: databaseUrl },
+    env: {
+      ...process.env,
+      ...(databaseUrl ? { DATABASE_URL: databaseUrl } : {}),
+    },
     stdio: "inherit",
     shell: false,
   });
@@ -35,6 +38,8 @@ console.log(`Preparing isolated Playwright database: ${safeDatabase.databaseName
 // connection-string options, and refuses the configured dev/Vitest DBs.
 // Seed only the dedicated purchase-flow fixture, never the demo catalogue.
 runNodeCli(prismaCliPath, ["migrate", "reset", "--force"], safeDatabase.canonicalUrl, "Prisma migrate reset");
-runNodeCli(tsxCliPath, ["scripts/seed-e2e.ts"], safeDatabase.canonicalUrl, "E2E fixture seed");
+// Let the seed validate the original DATABASE_URL against E2E_DATABASE_URL
+// before it pins its Prisma client to the validated E2E database.
+runNodeCli(tsxCliPath, ["scripts/seed-e2e.ts"], undefined, "E2E fixture seed");
 
 console.log("Isolated Playwright database is ready.");

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { E2E_EVENT } from "../../scripts/e2eFixture";
 
 /**
  * End-to-end happy path: register -> browse the seeded event -> reserve a
@@ -22,7 +23,7 @@ test("customer can browse, reserve, pay, and receive a ticket", async ({ page })
 
   await page.waitForURL("/");
 
-  await page.getByRole("link", { name: /E2E Purchase Flow Event/ }).click();
+  await page.getByRole("link", { name: E2E_EVENT.title }).click();
   await page.waitForURL(/\/events\//);
 
   await page.getByRole("button", { name: "Réserver" }).first().click();

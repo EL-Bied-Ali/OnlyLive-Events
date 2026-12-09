@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { E2E_EVENT } from "../../scripts/e2eFixture";
 
 /**
  * HTTP-level ownership checks against a real running server — these
@@ -27,7 +28,7 @@ test("a customer cannot fetch another customer's order", async ({ browser }) => 
   await pageA.getByRole("button", { name: "Créer mon compte" }).click();
   await pageA.waitForURL("/");
 
-  await pageA.getByRole("link", { name: /Tiakola/ }).click();
+  await pageA.getByRole("link", { name: E2E_EVENT.title }).click();
   await pageA.waitForURL(/\/events\//);
   await pageA.getByRole("button", { name: "Réserver" }).first().click();
   await pageA.waitForURL(/\/checkout\/hold\//);

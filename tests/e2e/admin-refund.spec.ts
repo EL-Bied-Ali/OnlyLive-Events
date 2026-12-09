@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { test, expect } from "@playwright/test";
+import { E2E_EVENT } from "../../scripts/e2eFixture";
 import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/auth/password";
 
@@ -33,7 +34,7 @@ async function purchaseTicket(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await page.waitForURL("/");
 
-  await page.getByRole("link", { name: /Tiakola/ }).click();
+  await page.getByRole("link", { name: E2E_EVENT.title }).click();
   await page.waitForURL(/\/events\//);
   await page.getByRole("button", { name: "Réserver" }).first().click();
   await page.waitForURL(/\/checkout\/hold\//);

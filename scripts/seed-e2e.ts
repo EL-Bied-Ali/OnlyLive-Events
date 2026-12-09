@@ -1,11 +1,20 @@
 import "dotenv/config";
 import { prisma } from "@/lib/db";
+import { assertSafeE2eDatabase } from "./e2eDatabaseSafety";
+import { createE2eEventSchedule, E2E_EVENT } from "./e2eFixture";
+
+const safeDatabase = assertSafeE2eDatabase({
+  e2eDatabaseUrl: process.env.E2E_DATABASE_URL,
+  developmentDatabaseUrl: process.env.DATABASE_URL,
+  testDatabaseUrl: process.env.TEST_DATABASE_URL,
+});
+
+// The fixture always writes to the database that passed the dedicated E2E
+// safety checks, including when this script is launched directly.
+process.env.DATABASE_URL = safeDatabase.canonicalUrl;
 
 async function main() {
-  const now = new Date();
-  const startsAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-  const salesOpenAt = new Date(now.getTime() - 60 * 60 * 1000);
-  const salesCloseAt = new Date(startsAt.getTime() - 60 * 60 * 1000);
+  const { startsAt, salesOpenAt, salesCloseAt } = createE2eEventSchedule();
 
   const venue = await prisma.venue.create({
     data: {
@@ -19,9 +28,9 @@ async function main() {
 
   const event = await prisma.event.create({
     data: {
-      slug: "e2e-purchase-flow",
-      title: "E2E Purchase Flow Event",
-      description: "Future event used by the automated purchase-flow test.",
+      slug: E2E_EVENT.slug,
+      title: E2E_EVENT.title,
+      description: E2E_EVENT.description,
       venueId: venue.id,
       startsAt,
       salesOpenAt,
