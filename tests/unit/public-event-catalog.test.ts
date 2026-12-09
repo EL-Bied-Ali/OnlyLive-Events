@@ -36,7 +36,7 @@ describe("public event catalogue time window", () => {
     });
   });
 
-  it("uses Casablanca midnight after the local date changes shortly after UTC midnight", () => {
+  it("uses Casablanca midnight while UTC is still on the previous date", () => {
     const now = new Date("2026-12-10T00:15:00+01:00");
     const where = publicEventCatalogWhere(now);
     const events = [
@@ -54,10 +54,10 @@ describe("public event catalogue time window", () => {
       ({ startsAt }) => startsAt >= new Date("2026-12-09T23:00:00.000Z"),
     );
     const utcMidnightVisible = events.filter(
-      ({ startsAt }) => startsAt >= new Date("2026-12-10T00:00:00.000Z"),
+      ({ startsAt }) => startsAt >= new Date("2026-12-09T00:00:00.000Z"),
     );
 
     expect(casablancaVisible.map(({ slug }) => slug)).toEqual(["today", "tomorrow"]);
-    expect(utcMidnightVisible.map(({ slug }) => slug)).toEqual(["tomorrow"]);
+    expect(utcMidnightVisible.map(({ slug }) => slug)).toEqual(["yesterday", "today", "tomorrow"]);
   });
 });
