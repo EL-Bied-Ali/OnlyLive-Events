@@ -35,4 +35,29 @@ describe("public event catalogue time window", () => {
       startsAt: { gte: new Date("2026-12-09T23:00:00.000Z") },
     });
   });
+
+  it("uses Casablanca midnight after the local date changes shortly after UTC midnight", () => {
+    const now = new Date("2026-12-10T00:15:00+01:00");
+    const where = publicEventCatalogWhere(now);
+    const events = [
+      { slug: "yesterday", startsAt: new Date("2026-12-09T23:59:00+01:00") },
+      { slug: "today", startsAt: new Date("2026-12-10T00:05:00+01:00") },
+      { slug: "tomorrow", startsAt: new Date("2026-12-11T00:05:00+01:00") },
+    ];
+
+    expect(where).toEqual({
+      status: { in: ["published", "on_sale", "sold_out"] },
+      startsAt: { gte: new Date("2026-12-09T23:00:00.000Z") },
+    });
+
+    const casablancaVisible = events.filter(
+      ({ startsAt }) => startsAt >= new Date("2026-12-09T23:00:00.000Z"),
+    );
+    const utcMidnightVisible = events.filter(
+      ({ startsAt }) => startsAt >= new Date("2026-12-10T00:00:00.000Z"),
+    );
+
+    expect(casablancaVisible.map(({ slug }) => slug)).toEqual(["today", "tomorrow"]);
+    expect(utcMidnightVisible.map(({ slug }) => slug)).toEqual(["tomorrow"]);
+  });
 });

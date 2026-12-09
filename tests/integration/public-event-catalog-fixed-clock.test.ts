@@ -40,4 +40,29 @@ describe("public event catalogue on the homepage", () => {
     expect(content).toContain("Événement du jour déjà commencé");
     expect(content).toContain("Événement de demain");
   });
+
+  it("switches the public catalogue at Casablanca midnight", async () => {
+    await createTestEvent({
+      title: "Événement du 9 à 23 h 59",
+      startsAt: new Date("2026-12-09T23:59:00+01:00"),
+    });
+    await createTestEvent({
+      title: "Événement du 10 à 00 h 05",
+      startsAt: new Date("2026-12-10T00:05:00+01:00"),
+    });
+    await createTestEvent({
+      title: "Événement du 11 à 00 h 05",
+      startsAt: new Date("2026-12-11T00:05:00+01:00"),
+    });
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-10T00:15:00+01:00"));
+
+    const page = await HomePage();
+    const content = collectText(page);
+
+    expect(content).not.toContain("Événement du 9 à 23 h 59");
+    expect(content).toContain("Événement du 10 à 00 h 05");
+    expect(content).toContain("Événement du 11 à 00 h 05");
+  });
 });
