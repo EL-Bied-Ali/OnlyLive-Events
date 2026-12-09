@@ -5,9 +5,8 @@ import { test, expect } from "@playwright/test";
  * ticket -> checkout -> simulate a successful fake payment -> land on a
  * paid order with a ticket page rendering a QR code.
  *
- * Runs against the dev database (see playwright.config.ts's webServer) —
- * `npm run seed` must have populated the Tiakola event beforehand, which
- * `npm run test:e2e` assumes has already been done in this environment.
+ * The E2E preparation script creates a future purchase event in the
+ * isolated Playwright database before this test runs.
  */
 test("customer can browse, reserve, pay, and receive a ticket", async ({ page }) => {
   const uniqueSuffix = Date.now();
@@ -23,7 +22,7 @@ test("customer can browse, reserve, pay, and receive a ticket", async ({ page })
 
   await page.waitForURL("/");
 
-  await page.getByRole("link", { name: /Tiakola/ }).click();
+  await page.getByRole("link", { name: /E2E Purchase Flow Event/ }).click();
   await page.waitForURL(/\/events\//);
 
   await page.getByRole("button", { name: "Réserver" }).first().click();
