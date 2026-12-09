@@ -11,6 +11,33 @@ export async function createTestUser(prefix = "user") {
   });
 }
 
+interface TestEventOptions {
+  title?: string;
+  startsAt?: Date;
+  status?: "draft" | "published" | "on_sale" | "sold_out" | "closed" | "cancelled";
+}
+
+export async function createTestEvent(options: TestEventOptions = {}) {
+  const venue = await prisma.venue.create({
+    data: { name: "Test Venue", addressLine1: "1 Test St", city: "Casablanca" },
+  });
+
+  const event = await prisma.event.create({
+    data: {
+      slug: `test-event-${crypto.randomUUID()}`,
+      title: options.title ?? "Test Event",
+      description: "Test event for automated tests",
+      venueId: venue.id,
+      startsAt: options.startsAt ?? new Date(Date.now() + 30 * 86_400_000),
+      salesOpenAt: new Date(Date.now() - 86_400_000),
+      salesCloseAt: new Date(Date.now() + 30 * 86_400_000),
+      status: options.status ?? "published",
+    },
+  });
+
+  return { venue, event };
+}
+
 export async function createTestCategory(totalQuantity: number, priceCents = 10000) {
   const venue = await prisma.venue.create({
     data: { name: "Test Venue", addressLine1: "1 Test St", city: "Casablanca" },
