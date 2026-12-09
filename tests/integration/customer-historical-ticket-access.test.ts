@@ -91,10 +91,11 @@ describe("historical customer ticket access", () => {
     const page = await TicketPage({
       params: Promise.resolve({ orderId: order.id, ticketId: ticket.id }),
     });
+    const content = collectText(page).replace(/\s+/g, " ").replace(/\s+,/g, ",");
 
     expect(mocks.requireCustomerForPage).toHaveBeenCalledWith(`/orders/${order.id}/tickets/${ticket.id}`);
-    expect(collectText(page)).toContain("Ancien concert");
-    expect(collectText(page)).toContain(`${venue.name}, ${venue.city}`);
+    expect(content).toContain("Ancien concert");
+    expect(content).toContain(`${venue.name}, ${venue.city}`);
     expect(collectImageSources(page)).toEqual([expect.stringMatching(/^data:image\/png;base64,/) ]);
   });
 });
