@@ -54,6 +54,7 @@ interface CategoryOverrides {
   totalQuantity?: number;
   priceCents?: number;
   eventStatus?: "draft" | "published" | "on_sale" | "sold_out" | "closed" | "cancelled";
+  eventStartsAt?: Date;
   salesOpenAt?: Date;
   salesCloseAt?: Date;
   maxTicketsPerUser?: number;
@@ -81,7 +82,7 @@ export async function createTestCategoryWithOverrides(overrides: CategoryOverrid
       title: "Test Event",
       description: "Test event for automated tests",
       venueId: venue.id,
-      startsAt: new Date(Date.now() + 30 * 86_400_000),
+      startsAt: overrides.eventStartsAt ?? new Date(Date.now() + 30 * 86_400_000),
       salesOpenAt: overrides.salesOpenAt ?? new Date(Date.now() - 86_400_000),
       salesCloseAt: overrides.salesCloseAt ?? new Date(Date.now() + 30 * 86_400_000),
       maxTicketsPerUser: overrides.maxTicketsPerUser,

@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
+import { formatMoroccoDate } from "@/lib/datetime";
+import { publicEventCatalogWhere } from "@/lib/public-events";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const events = await prisma.event.findMany({
-    where: { status: { in: ["published", "on_sale", "sold_out"] } },
+    where: publicEventCatalogWhere(new Date()),
     include: { venue: true },
     orderBy: { startsAt: "asc" },
   });
@@ -24,7 +26,7 @@ export default async function HomePage() {
               <h2 style={{ fontSize: 22, marginBottom: 4 }}>{event.title}</h2>
               <p style={{ opacity: 0.8, margin: 0 }}>
                 {event.venue.name}, {event.venue.city} —{" "}
-                {new Intl.DateTimeFormat("fr-MA", { dateStyle: "long" }).format(event.startsAt)}
+                {formatMoroccoDate(event.startsAt, { dateStyle: "long" })}
               </p>
               {event.status === "sold_out" && (
                 <span style={{ display: "inline-block", marginTop: 8, color: "#ff6b6b" }}>Complet</span>
