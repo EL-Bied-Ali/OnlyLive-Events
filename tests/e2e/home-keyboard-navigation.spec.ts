@@ -52,13 +52,17 @@ test("home keyboard navigation follows the visual event order at mobile and desk
 
       await page.keyboard.press("Tab");
       await expect(ticketsLink).toBeFocused();
-      const focusStyle = await ticketsLink.evaluate((element) => getComputedStyle(element).outlineStyle);
-      expect(focusStyle).not.toBe("none");
+      await expect(ticketsLink).toHaveCSS("outline-style", "solid");
+      await expect(ticketsLink).toHaveCSS("outline-width", "3px");
 
       await page.keyboard.press("Tab");
       await expect(firstLink).toBeFocused();
+      await expect(firstLink).toHaveCSS("outline-style", "solid");
+      await expect(firstLink).toHaveCSS("outline-width", "3px");
       await page.keyboard.press("Tab");
       await expect(secondLink).toBeFocused();
+      await expect(secondLink).toHaveCSS("outline-style", "solid");
+      await expect(secondLink).toHaveCSS("outline-width", "3px");
       await page.keyboard.press("Shift+Tab");
       await expect(firstLink).toBeFocused();
       await page.keyboard.press("Tab");
