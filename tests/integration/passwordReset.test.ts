@@ -53,18 +53,30 @@ describe("requestPasswordReset", () => {
     expect(sendMock).not.toHaveBeenCalled();
   });
 
-  it("puts the token in a URL fragment, never a query string", async () => {
+  it("keeps the safe return path in the query and the token in the URL fragment", async () => {
     const user = await createTestUser("reset-fragment");
     const { requestPasswordReset } = await import("@/lib/auth/passwordReset");
 
-    await requestPasswordReset(user.email);
+    await requestPasswordReset(user.email, "/mes-billets");
 
     const linkLine = lastSendInput().text.split("\n").find((line) => line.includes("http"));
     expect(linkLine).toBeDefined();
+    expect(linkLine).toContain("callbackUrl=%2Fmes-billets");
     // A query string is sent to the server and can land in access/runtime
     // logs and browser history; a fragment never leaves the browser.
     expect(linkLine).toContain("#token=");
     expect(linkLine).not.toContain("?token=");
+  });
+
+  it("replaces an unsafe return path with the customer home page", async () => {
+    const user = await createTestUser("reset-unsafe-callback");
+    const { requestPasswordReset } = await import("@/lib/auth/passwordReset");
+
+    await requestPasswordReset(user.email, "https://evil.example/account");
+
+    const linkLine = lastSendInput().text.split("\n").find((line) => line.includes("http"));
+    expect(linkLine).toContain("callbackUrl=%2F#token=");
+    expect(linkLine).not.toContain("evil.example");
   });
 
   it("marks the reset email sensitive, so a real console/log-based provider never prints it", async () => {

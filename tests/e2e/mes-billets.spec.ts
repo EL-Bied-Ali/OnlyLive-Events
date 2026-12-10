@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { prisma } from "@/lib/db";
 
 /**
  * /mes-billets ownership: mirrors tests/e2e/access-control.spec.ts's
@@ -58,6 +59,30 @@ test("a customer sees only their own purchased tickets in Mes billets", async ({
   // rejected even when it types A's exact ticket URL directly.
   const crossAccessResponse = await pageB.request.get(ticketUrl);
   expect(crossAccessResponse.status()).toBe(404);
+
+  // A ticket remains in the customer's wallet after its event has passed,
+  // and its detail page remains reachable from the historical section.
+  const event = await prisma.event.findUniqueOrThrow({
+    where: { slug: "tiakola-casablanca-2026" },
+    select: { startsAt: true },
+  });
+  try {
+    await prisma.event.update({
+      where: { slug: "tiakola-casablanca-2026" },
+      data: { startsAt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+    });
+    await pageA.goto("/mes-billets");
+    await expect(pageA.getByRole("heading", { name: "Événements passés" })).toBeVisible();
+    await expect(pageA.getByRole("heading", { name: /Tiakola/ })).toBeVisible();
+    await pageA.getByRole("heading", { name: /Tiakola/ }).click();
+    await pageA.waitForURL(/\/orders\/.+\/tickets\/.+/);
+    await expect(pageA.getByText(/Tiakola/)).toBeVisible();
+  } finally {
+    await prisma.event.update({
+      where: { slug: "tiakola-casablanca-2026" },
+      data: { startsAt: event.startsAt },
+    });
+  }
 
   await contextA.close();
   await contextB.close();

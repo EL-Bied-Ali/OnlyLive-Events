@@ -107,6 +107,11 @@ describe("forgotPasswordSchema", () => {
     if (result.success) expect(result.data.email).toBe("buyer@example.com");
   });
 
+  it("accepts an optional callback URL", () => {
+    const result = forgotPasswordSchema.safeParse({ email: "buyer@example.com", callbackUrl: "/mes-billets" });
+    expect(result.success).toBe(true);
+  });
+
   it("rejects a non-email value", () => {
     expect(forgotPasswordSchema.safeParse({ email: "not-an-email" }).success).toBe(false);
   });

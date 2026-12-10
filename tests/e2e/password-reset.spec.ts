@@ -44,6 +44,21 @@ test("visiting the reset-password page without a token shows an invalid-link mes
   await expect(page.getByRole("link", { name: "Demander un nouveau lien" })).toBeVisible();
 });
 
+test("a successful password reset returns to login with its safe customer destination", async ({ page }) => {
+  await page.route("**/api/auth/reset-password", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({}) });
+  });
+
+  await page.goto("/reinitialiser-mot-de-passe?callbackUrl=%2Fmon-compte#token=test-reset-token");
+  await page.getByLabel("Nouveau mot de passe").fill("NewResetPassword123!");
+  await page.getByLabel("Confirmer le mot de passe").fill("NewResetPassword123!");
+  await page.getByRole("button", { name: "Choisir ce mot de passe" }).click();
+  await expect(page.getByRole("status")).toContainText("Votre mot de passe a été mis à jour.");
+
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  await expect(page).toHaveURL(/\/login\?callbackUrl=%2Fmon-compte$/);
+});
+
 test("submitting a bogus token to reset-password is rejected without revealing why", async ({ page }) => {
   const response = await page.request.post("/api/auth/reset-password", {
     data: { token: "this-token-was-never-issued", password: "SomeNewPassword123!" },

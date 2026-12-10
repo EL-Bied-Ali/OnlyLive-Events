@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { getSafeCustomerCallbackUrl } from "@/lib/auth/customerCallbackUrl";
 
-export default function ForgotPasswordPage() {
+function ForgotPasswordForm() {
+  const searchParams = useSearchParams();
+  const callbackUrl = getSafeCustomerCallbackUrl(searchParams.get("callbackUrl"));
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   // Deliberately a single generic state, success or "account not found" or
@@ -18,7 +22,7 @@ export default function ForgotPasswordPage() {
       await fetch("/api/auth/forgot-password", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, callbackUrl }),
       });
     } finally {
       setSubmitting(false);
@@ -67,9 +71,19 @@ export default function ForgotPasswordPage() {
         )}
 
         <p className="customer-auth-switch">
-          <Link href="/login">Retour à la connexion</Link>
+          <Link href={`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`}>
+            Retour à la connexion
+          </Link>
         </p>
       </section>
     </main>
+  );
+}
+
+export default function ForgotPasswordPage() {
+  return (
+    <Suspense fallback={null}>
+      <ForgotPasswordForm />
+    </Suspense>
   );
 }

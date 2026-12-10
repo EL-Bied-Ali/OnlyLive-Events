@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { getSafeCustomerCallbackUrl } from "@/lib/auth/customerCallbackUrl";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -14,6 +15,10 @@ function ResetPasswordForm() {
   // there either (e.g. if the user copies the URL after it loads).
   const [token, setToken] = useState<string | null>(null);
   const [tokenReady, setTokenReady] = useState(false);
+  const [callbackUrl] = useState(() => {
+    if (typeof window === "undefined") return "/";
+    return getSafeCustomerCallbackUrl(new URLSearchParams(window.location.search).get("callbackUrl"));
+  });
 
   useEffect(() => {
     const hash = window.location.hash;
@@ -75,7 +80,9 @@ function ResetPasswordForm() {
     return (
       <p className="customer-auth-error" role="alert">
         Ce lien de réinitialisation est invalide ou a expiré.{" "}
-        <Link href="/mot-de-passe-oublie">Demander un nouveau lien</Link>.
+        <Link href={`/mot-de-passe-oublie?callbackUrl=${encodeURIComponent(callbackUrl)}`}>
+          Demander un nouveau lien
+        </Link>.
       </p>
     );
   }
@@ -86,7 +93,10 @@ function ResetPasswordForm() {
         <p className="customer-auth-intro" role="status">
           Votre mot de passe a été mis à jour.
         </p>
-        <button type="button" onClick={() => router.push("/login")}>
+        <button
+          type="button"
+          onClick={() => router.push(`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`)}
+        >
           Se connecter
         </button>
       </>

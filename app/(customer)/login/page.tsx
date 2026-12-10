@@ -4,11 +4,12 @@ import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { getSafeCustomerCallbackUrl } from "@/lib/auth/customerCallbackUrl";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") ?? "/";
+  const callbackUrl = getSafeCustomerCallbackUrl(searchParams.get("callbackUrl"));
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -73,7 +74,9 @@ function LoginForm() {
           </button>
         </form>
         <p className="customer-auth-switch">
-          <Link href="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
+          <Link href={`/mot-de-passe-oublie?callbackUrl=${encodeURIComponent(callbackUrl)}`}>
+            Mot de passe oublié ?
+          </Link>
         </p>
         <p className="customer-auth-switch">
           Pas encore de compte ?{" "}

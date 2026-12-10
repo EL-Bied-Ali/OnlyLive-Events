@@ -74,3 +74,26 @@ test("account creation preserves the event return path", async ({ page }) => {
   await expect(page).toHaveURL(eventUrl);
   await expect(page.getByRole("heading", { name: /Tiakola/ })).toBeVisible();
 });
+
+test("registration and login return to allowed customer pages", async ({ page }) => {
+  const suffix = Date.now();
+  const email = `e2e-callback-${suffix}@test.onlylive.ma`;
+  const password = "E2ECallbackPassword123!";
+
+  await page.goto("/register?callbackUrl=%2Fmes-billets");
+  await page.getByLabel("Nom").fill("E2E Callback Buyer");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Mot de passe").fill(password);
+  await page.getByLabel("Téléphone").fill("0612345678");
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await expect(page).toHaveURL(/\/mes-billets$/);
+
+  await page.getByRole("button", { name: "Déconnexion" }).click();
+  await page.waitForURL("/");
+
+  await page.goto("/login?callbackUrl=%2Fmes-commandes");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Mot de passe").fill(password);
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  await expect(page).toHaveURL(/\/mes-commandes$/);
+});

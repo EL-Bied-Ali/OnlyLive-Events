@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     // Never branch on whether requestPasswordReset actually found an
     // account -- same neutral response either way, or this endpoint
     // becomes an account-enumeration oracle.
-    await requestPasswordReset(parsed.data.email);
+    await requestPasswordReset(parsed.data.email, parsed.data.callbackUrl);
 
     return NextResponse.json({
       message: "Si un compte existe avec cette adresse, un email de réinitialisation vient d’être envoyé.",

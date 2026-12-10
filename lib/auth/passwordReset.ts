@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/auth/password";
 import { getEmailProvider } from "@/lib/email";
 import { absoluteAppUrl } from "@/lib/appUrl";
+import { getSafeCustomerCallbackUrl } from "@/lib/auth/customerCallbackUrl";
 
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 hour
 
@@ -18,7 +19,7 @@ function hashToken(rawToken: string): string {
  * never persisted (only its SHA-256 hash is) and never logged; it exists
  * only in this function's stack and in the email sent to the customer.
  */
-export async function requestPasswordReset(email: string): Promise<void> {
+export async function requestPasswordReset(email: string, callbackUrl?: string): Promise<void> {
   const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true } });
   if (!user) return;
 
@@ -38,11 +39,12 @@ export async function requestPasswordReset(email: string): Promise<void> {
     });
   });
 
-  // The fragment (#token=...) is never sent to the server -- browser/access
-  // logs and history only ever see the bare path, unlike a query string.
-  // The reset page reads it client-side and immediately scrubs it from the
-  // visible URL.
-  const resetUrl = absoluteAppUrl(`/reinitialiser-mot-de-passe#token=${rawToken}`);
+  // Keep the token in the fragment so it never reaches server/access logs.
+  // The safe return path is separate and contains no credentials or tokens.
+  const safeCallbackUrl = getSafeCustomerCallbackUrl(callbackUrl);
+  const resetUrl = absoluteAppUrl(
+    `/reinitialiser-mot-de-passe?callbackUrl=${encodeURIComponent(safeCallbackUrl)}#token=${rawToken}`,
+  );
 
   try {
     // Deliberately sent directly, not through the durable EmailOutbox: the
