@@ -39,6 +39,70 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const now = new Date();
   const salesAreOpen =
     event.status === "on_sale" && event.salesOpenAt <= now && event.salesCloseAt > now;
+  const categoryIds = event.ticketCategories.map((category) => category.id);
+  const expiredReservations = categoryIds.length > 0
+    ? await prisma.reservation.groupBy({
+        by: ["ticketCategoryId"],
+        where: {
+          ticketCategoryId: { in: categoryIds },
+          status: "active",
+          expiresAt: { lt: now },
+          orderId: null,
+        },
+        _sum: { quantity: true },
+      })
+    : [];
+  const expiredReservedByCategory = new Map(
+    expiredReservations.map((reservation) => [reservation.ticketCategoryId, reservation._sum.quantity ?? 0]),
+  );
+
+  const limitedPhaseIds = event.ticketCategories.flatMap((category) =>
+    category.salesPhases
+      .filter((phase) => phase.phaseQuantityLimit !== null)
+      .map((phase) => phase.id),
+  );
+  const phaseReservations = limitedPhaseIds.length > 0
+    ? await prisma.reservation.groupBy({
+        by: ["salesPhaseId"],
+        where: {
+          salesPhaseId: { in: limitedPhaseIds },
+          OR: [
+            { status: "converted" },
+            {
+              status: "active",
+              OR: [
+                { expiresAt: { gte: now } },
+                { orderId: { not: null } },
+              ],
+            },
+          ],
+        },
+        _sum: { quantity: true },
+      })
+    : [];
+  const reservedByPhase = new Map(
+    phaseReservations.map((reservation) => [reservation.salesPhaseId, reservation._sum.quantity ?? 0]),
+  );
+  const availableForPhase = (
+    categoryAvailable: number,
+    phase: { id: string; phaseQuantityLimit: number | null },
+  ) => {
+    const phaseAvailable = phase.phaseQuantityLimit === null
+      ? categoryAvailable
+      : phase.phaseQuantityLimit - (reservedByPhase.get(phase.id) ?? 0);
+
+    return Math.max(0, Math.min(categoryAvailable, phaseAvailable));
+  };
+  const availableForCategory = (category: (typeof event.ticketCategories)[number]) => {
+    const inventory = category.inventory;
+    return inventory
+      ? Math.max(
+          0,
+          inventory.totalQuantity - inventory.reservedQuantity - inventory.soldQuantity +
+            (expiredReservedByCategory.get(category.id) ?? 0),
+        )
+      : 0;
+  };
   const eventDay = formatEventDay(event.startsAt);
   const eventMonth = formatEventMonth(event.startsAt, "long");
   const eventMonthNumber = formatEventMonthNumber(event.startsAt);
@@ -159,15 +223,16 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         </div>
         <div className="live-ticket-list">
           {event.ticketCategories.map((category) => {
-            const inventory = category.inventory;
-            const available = inventory
-              ? inventory.totalQuantity - inventory.reservedQuantity - inventory.soldQuantity
-              : 0;
-            const openPhase = salesAreOpen
-              ? category.salesPhases.find(
+            const available = availableForCategory(category);
+            const phasesOpenNow = salesAreOpen
+              ? category.salesPhases.filter(
                   (phase) => phase.startsAt <= now && (!phase.endsAt || phase.endsAt > now),
                 )
-              : undefined;
+              : [];
+            const openPhase = phasesOpenNow.find(
+              (phase) => availableForPhase(available, phase) > 0,
+            );
+            const phaseIsSoldOut = available > 0 && phasesOpenNow.length > 0 && !openPhase;
 
             return (
               <article key={category.id} className="live-ticket-card">
@@ -180,8 +245,11 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                 </div>
 
                 <div className="live-ticket-action">
-                  {!openPhase && event.status !== "cancelled" ? (
+                  {!openPhase && !phaseIsSoldOut && available > 0 && event.status !== "cancelled" && event.status !== "sold_out" ? (
                     <p className="live-ticket-unavailable">Aucune vente ouverte pour le moment</p>
+                  ) : null}
+                  {phaseIsSoldOut ? (
+                    <p role="status" className="live-ticket-unavailable">Ce tarif est épuisé.</p>
                   ) : null}
 
                   {openPhase ? (
@@ -191,9 +259,10 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                         <strong>{formatCurrency(openPhase.priceCents, openPhase.currency)}</strong>
                       </p>
                       <ReserveForm
+                        key={openPhase.id}
                         ticketCategoryId={category.id}
                         salesPhaseId={openPhase.id}
-                        available={available}
+                        available={availableForPhase(available, openPhase)}
                         maxPerOrder={event.maxTicketsPerUser}
                       />
                     </>

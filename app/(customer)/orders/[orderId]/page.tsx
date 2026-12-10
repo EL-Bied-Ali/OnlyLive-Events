@@ -211,7 +211,9 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
       </section>
 
       <footer className="customer-order-footer">
-        <Link href={`/events/${order.event.slug}`}>Retour à l’événement</Link>
+        <Link href={order.event.status === "draft" ? "/" : `/events/${order.event.slug}`}>
+          {order.event.status === "draft" ? "Voir les événements" : "Retour à l’événement"}
+        </Link>
         <p>Conservez le numéro {order.orderNumber} si vous devez faire référence à cette commande.</p>
       </footer>
     </main>

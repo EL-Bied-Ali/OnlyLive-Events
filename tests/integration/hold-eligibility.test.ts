@@ -70,6 +70,32 @@ describe("hold creation — sales eligibility gate", () => {
     });
   });
 
+  it("releases an expired pre-checkout hold before accepting a replacement", async () => {
+    const { category, phase } = await createTestCategoryWithOverrides({
+      totalQuantity: 1,
+      phaseQuantityLimit: 1,
+    });
+    const previousBuyer = await createTestUser("expired-hold-previous");
+    const nextBuyer = await createTestUser("expired-hold-next");
+    const previousHold = await attemptHold(category, phase, previousBuyer.id);
+
+    await prisma.reservation.update({
+      where: { id: previousHold.reservationId },
+      data: { expiresAt: new Date(Date.now() - 1_000) },
+    });
+
+    const replacementHold = await attemptHold(category, phase, nextBuyer.id);
+    const [previousReservation, replacementReservation, inventory] = await Promise.all([
+      prisma.reservation.findUniqueOrThrow({ where: { id: previousHold.reservationId } }),
+      prisma.reservation.findUniqueOrThrow({ where: { id: replacementHold.reservationId } }),
+      prisma.inventory.findUniqueOrThrow({ where: { ticketCategoryId: category.id } }),
+    ]);
+
+    expect(previousReservation.status).toBe("expired");
+    expect(replacementReservation.status).toBe("active");
+    expect(inventory).toMatchObject({ totalQuantity: 1, reservedQuantity: 1, soldQuantity: 0 });
+  });
+
   it("enforces the sales phase's quantity limit even under concurrent buyers", async () => {
     const { category, phase } = await createTestCategoryWithOverrides({
       totalQuantity: 100,

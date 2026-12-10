@@ -562,6 +562,7 @@ textarea {
 .live-ticket-main p { margin: 0; color: #8e8d97; }
 .live-ticket-stock { margin-top: 18px; color: #b9b8c0; font-size: .72rem; font-weight: 750; }
 .live-ticket-stock::before { content: ""; width: 6px; height: 6px; margin-right: 8px; display: inline-block; border-radius: 50%; background: #65ddb4; box-shadow: 0 0 0 4px rgba(101,221,180,.08); }
+.live-reserve-availability { grid-column: 1 / -1; margin-top: 0; }
 .live-ticket-action { padding: 28px 30px; display: grid; align-content: center; }
 .live-ticket-price { margin: 0 0 18px; display: grid; gap: 5px; }
 .live-ticket-price small { color: #7e7d88; font-size: .7rem; font-weight: 800; text-transform: uppercase; }

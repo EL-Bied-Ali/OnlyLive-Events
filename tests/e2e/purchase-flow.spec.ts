@@ -48,6 +48,56 @@ test("customer can browse, reserve, pay, and receive a ticket", async ({ page })
   await expect(page.getByText("Billet valide")).toBeVisible();
 });
 
+test("customer can make a new purchase after a refused payment", async ({ page }) => {
+  const uniqueSuffix = Date.now();
+  const email = `e2e-refused-${uniqueSuffix}@test.onlylive.ma`;
+  const password = "E2ETestPassword123!";
+
+  await page.goto("/register");
+  await page.getByLabel("Nom").fill("E2E Refused Buyer");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Mot de passe").fill(password);
+  await page.getByLabel("Téléphone").fill("0612345678");
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await page.waitForURL("/");
+
+  await page.getByRole("link", { name: /Tiakola/ }).click();
+  await page.waitForURL(/\/events\//);
+  await page.getByRole("button", { name: "Réserver" }).first().click();
+  await page.waitForURL(/\/checkout\/hold\//);
+  await page.getByRole("button", { name: /Continuer vers le paiement sécurisé/ }).click();
+  await page.waitForURL(/\/pay\/fake\//);
+  await page.getByRole("button", { name: "Simuler un paiement échoué" }).click();
+  await page.waitForURL(/\/orders\//);
+
+  const failedOrderUrl = page.url();
+  await expect(page.getByRole("heading", { name: "Le paiement n’a pas abouti" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Voir le billet/ })).toHaveCount(0);
+  const returnToEvent = page.getByRole("link", { name: "Retour à l’événement" });
+  await expect(returnToEvent).toBeVisible();
+  await returnToEvent.click();
+  await page.waitForURL(/\/events\//);
+
+  await page.getByRole("button", { name: "Réserver" }).first().click();
+  await page.waitForURL(/\/checkout\/hold\//);
+  await page.getByRole("button", { name: /Continuer vers le paiement sécurisé/ }).click();
+  await page.waitForURL(/\/pay\/fake\//);
+  await page.getByRole("button", { name: "Simuler un paiement réussi" }).click();
+  await page.waitForURL(/\/orders\//);
+
+  const successfulOrderUrl = page.url();
+  await expect(page.getByRole("heading", { name: "Paiement confirmé" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Voir le billet/ })).toHaveCount(1);
+
+  await page.goto(failedOrderUrl);
+  await expect(page.getByRole("heading", { name: "Le paiement n’a pas abouti" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Voir le billet/ })).toHaveCount(0);
+
+  await page.goto(successfulOrderUrl);
+  await expect(page.getByRole("heading", { name: "Paiement confirmé" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Voir le billet/ })).toHaveCount(1);
+});
+
 
 test("account creation preserves the event return path", async ({ page }) => {
   const uniqueSuffix = Date.now();
