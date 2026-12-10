@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import HomePage from "@/app/(marketing)/page";
+import { CustomerNavigation } from "@/components/customer-navigation";
 import { createTestEvent } from "../helpers/fixtures";
 
 function collectText(node: unknown): string {
@@ -15,6 +16,7 @@ function collectText(node: unknown): string {
 function collectLinks(node: unknown): Array<{ href: string; text: string }> {
   if (Array.isArray(node)) return node.flatMap(collectLinks);
   if (!node || typeof node !== "object" || !("props" in node)) return [];
+  if ("type" in node && node.type === CustomerNavigation) return collectLinks(CustomerNavigation());
 
   const props = (node as { props: { href?: unknown; children?: unknown } }).props;
   const current = typeof props.href === "string" ? [{ href: props.href, text: collectText(props.children) }] : [];
@@ -22,7 +24,7 @@ function collectLinks(node: unknown): Array<{ href: string; text: string }> {
 }
 
 describe("marketing home navigation", () => {
-  it("places Mes billets before one event link per card in date order", async () => {
+  it("shows one shared navigation before the event cards in date order", async () => {
     const firstStartsAt = new Date(Date.now() + 2 * 86_400_000);
     const secondStartsAt = new Date(Date.now() + 3 * 86_400_000);
     const { event: firstEvent } = await createTestEvent({ title: "Navigation premier événement", startsAt: firstStartsAt });
@@ -34,7 +36,12 @@ describe("marketing home navigation", () => {
     const firstIndex = eventLinks.findIndex(({ href }) => href === `/events/${firstEvent.slug}`);
     const secondIndex = eventLinks.findIndex(({ href }) => href === `/events/${secondEvent.slug}`);
 
-    expect(links[0]).toEqual({ href: "/orders", text: "Mes billets" });
+    expect(links.slice(0, 2)).toEqual([
+      { href: "/", text: "Événements" },
+      { href: "/orders", text: "Mes billets" },
+    ]);
+    expect(links.filter(({ href }) => href === "/")).toHaveLength(1);
+    expect(links.filter(({ href }) => href === "/orders")).toHaveLength(1);
     expect(eventLinks.filter(({ href }) => href === `/events/${firstEvent.slug}`)).toHaveLength(1);
     expect(eventLinks.filter(({ href }) => href === `/events/${secondEvent.slug}`)).toHaveLength(1);
     expect(firstIndex).toBeGreaterThanOrEqual(0);

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { requireCustomerForPage } from "@/lib/auth/customer";
 import { getPaymentForFakeCheckoutPage } from "@/lib/orders/checkout";
 import { isFakePaymentsAllowed } from "@/lib/payments";
+import { CustomerNavigation } from "@/components/customer-navigation";
 import { PayFakeClient } from "./PayFakeClient";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ export default async function PayFakePage({ params }: { params: Promise<{ paymen
 
   return (
     <main style={{ maxWidth: 480, margin: "0 auto", padding: "48px 16px" }}>
+      <CustomerNavigation />
       <h1 style={{ fontSize: 24, marginBottom: 8 }}>Paiement (bac à sable)</h1>
       <p style={{ opacity: 0.7, marginBottom: 24 }}>
         Aucun prestataire de paiement réel n&apos;est encore branché. Cette page simule une caisse

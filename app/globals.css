@@ -28,6 +28,50 @@ a:focus-visible {
   border-radius: 4px;
 }
 
+.customer-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #333;
+  text-align: left;
+}
+
+.customer-navigation__links,
+.customer-navigation__account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.customer-navigation__account {
+  margin-left: auto;
+}
+
+.customer-navigation__logout {
+  padding: 8px 12px;
+  border: 1px solid #666;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.customer-navigation__logout:focus-visible {
+  outline: 3px solid #f5f5f7;
+  outline-offset: 4px;
+}
+
+@media (max-width: 480px) {
+  .customer-navigation__account {
+    margin-left: 0;
+  }
+}
+
 button,
 input,
 select,

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { CustomerNavigation } from "@/components/customer-navigation";
 
 interface CheckoutClientProps {
   reservationId: string;
@@ -62,6 +63,7 @@ export function CheckoutClient({
 
   return (
     <main style={{ maxWidth: 480, margin: "0 auto", padding: "48px 16px" }}>
+      <CustomerNavigation />
       <h1 style={{ fontSize: 26, marginBottom: 16 }}>Finaliser la réservation</h1>
       <div style={{ border: "1px solid #333", borderRadius: 12, padding: 20, marginBottom: 24 }}>
         <p style={{ margin: "0 0 4px" }}>{eventTitle}</p>

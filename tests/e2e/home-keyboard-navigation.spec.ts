@@ -37,24 +37,38 @@ test("home keyboard navigation follows the visual event order at mobile and desk
 
   try {
     for (const viewport of [
-      { width: 390, height: 844 },
+      { width: 375, height: 812 },
       { width: 1366, height: 900 },
     ]) {
       await page.setViewportSize(viewport);
       await page.goto("/");
 
-      const ticketsLink = page.getByRole("link", { name: "Mes billets" });
+      const navigation = page.getByRole("navigation", { name: "Navigation principale" });
+      const eventsNavigationLink = navigation.getByRole("link", { name: "Événements" });
+      const ticketsLink = navigation.getByRole("link", { name: "Mes billets" });
+      const loginLink = navigation.getByRole("link", { name: "Se connecter" });
       const firstLink = page.locator(`a[href="/events/${firstEvent.slug}"]`);
       const secondLink = page.locator(`a[href="/events/${secondEvent.slug}"]`);
+      await expect(navigation).toHaveCount(1);
+      await expect(eventsNavigationLink).toHaveCount(1);
       await expect(ticketsLink).toHaveCount(1);
+      await expect(loginLink).toBeVisible();
       await expect(firstLink).toHaveCount(1);
       await expect(secondLink).toHaveCount(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+
+      await page.keyboard.press("Tab");
+      await expect(eventsNavigationLink).toBeFocused();
+      await expect(eventsNavigationLink).toHaveCSS("outline-style", "solid");
+      await expect(eventsNavigationLink).toHaveCSS("outline-width", "3px");
 
       await page.keyboard.press("Tab");
       await expect(ticketsLink).toBeFocused();
       await expect(ticketsLink).toHaveCSS("outline-style", "solid");
       await expect(ticketsLink).toHaveCSS("outline-width", "3px");
 
+      await page.keyboard.press("Tab");
+      await expect(loginLink).toBeFocused();
       await page.keyboard.press("Tab");
       await expect(firstLink).toBeFocused();
       await expect(firstLink).toHaveCSS("outline-style", "solid");
@@ -86,7 +100,7 @@ test("home keyboard navigation follows the visual event order at mobile and desk
       await page.keyboard.press("Shift+Tab");
       expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
       await page.keyboard.press("Tab");
-      await expect(ticketsLink).toBeFocused();
+      await expect(eventsNavigationLink).toBeFocused();
     }
   } finally {
     await prisma.event.deleteMany({ where: { id: { in: [firstEvent.id, secondEvent.id] } } });

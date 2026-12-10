@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { formatMoroccoDate } from "@/lib/datetime";
+import { CustomerNavigation } from "@/components/customer-navigation";
 import { ReserveForm } from "./ReserveForm";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
   return (
     <main style={{ maxWidth: 720, margin: "0 auto", padding: "48px 16px" }}>
+      <CustomerNavigation />
       <h1 style={{ fontSize: 32, fontWeight: 700, marginBottom: 4 }}>{event.title}</h1>
       <p style={{ opacity: 0.8, marginBottom: 4 }}>
         {event.venue.name}, {event.venue.city}

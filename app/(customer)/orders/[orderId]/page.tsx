@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireCustomerForPage } from "@/lib/auth/customer";
+import { CustomerNavigation } from "@/components/customer-navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -38,9 +39,7 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
 
   return (
     <main style={{ maxWidth: 640, margin: "0 auto", padding: "48px 16px" }}>
-      <nav aria-label="Navigation client" style={{ marginBottom: 24 }}>
-        <Link href="/orders">Mes billets</Link>
-      </nav>
+      <CustomerNavigation />
       <h1 style={{ fontSize: 26, marginBottom: 4 }}>Commande {order.orderNumber}</h1>
       <p style={{ opacity: 0.8, marginBottom: 24 }}>{order.event.title}</p>
 

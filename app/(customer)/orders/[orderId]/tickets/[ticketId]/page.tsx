@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireCustomerForPage } from "@/lib/auth/customer";
 import { formatMoroccoDate } from "@/lib/datetime";
+import { CustomerNavigation } from "@/components/customer-navigation";
 import { renderTicketQrDataUrl } from "@/lib/tickets";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +43,7 @@ export default async function TicketPage({
 
   return (
     <main style={{ maxWidth: 420, margin: "0 auto", padding: "48px 16px", textAlign: "center" }}>
+      <CustomerNavigation />
       <h1 style={{ fontSize: 22, marginBottom: 4 }}>OnlyLive</h1>
       <p style={{ opacity: 0.8, marginBottom: 24 }}>{ticket.event.title}</p>
 

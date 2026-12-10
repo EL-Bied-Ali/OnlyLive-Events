@@ -11,6 +11,7 @@ vi.mock("@/lib/auth/customer", () => ({
 
 import CustomerOrdersPage from "@/app/(customer)/orders/page";
 import OrderPage from "@/app/(customer)/orders/[orderId]/page";
+import { CustomerNavigation } from "@/components/customer-navigation";
 import { prisma } from "@/lib/db";
 import { generateValidationToken } from "@/lib/tickets";
 import { createTestEvent, createTestUser } from "../helpers/fixtures";
@@ -27,6 +28,7 @@ function collectText(node: unknown): string {
 function collectLinks(node: unknown): Array<{ href: string; text: string }> {
   if (Array.isArray(node)) return node.flatMap(collectLinks);
   if (!node || typeof node !== "object" || !("props" in node)) return [];
+  if ("type" in node && node.type === CustomerNavigation) return collectLinks(CustomerNavigation());
 
   const props = (node as { props: { href?: unknown; children?: unknown } }).props;
   const current = typeof props.href === "string" ? [{ href: props.href, text: collectText(props.children) }] : [];
@@ -146,7 +148,7 @@ describe("customer orders page", () => {
     const page = await CustomerOrdersPage();
 
     expect(collectText(page)).toContain("Vous n'avez pas encore de billets.");
-    expect(collectLinks(page)).toContainEqual({ href: "/", text: "Voir les événements" });
+    expect(collectLinks(page)).toContainEqual({ href: "/", text: "Événements" });
     expect(collectLinks(page).some(({ href }) => href.includes("/tickets/"))).toBe(false);
   });
 });

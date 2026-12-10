@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireCustomerForPage } from "@/lib/auth/customer";
 import { prisma } from "@/lib/db";
 import { formatMoroccoDate } from "@/lib/datetime";
+import { CustomerNavigation } from "@/components/customer-navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -42,12 +43,12 @@ export default async function CustomerOrdersPage() {
 
   return (
     <main style={{ maxWidth: 720, margin: "0 auto", padding: "48px 16px" }}>
+      <CustomerNavigation />
       <header style={{ marginBottom: 32 }}>
         <h1 style={{ fontSize: 30, margin: "0 0 8px" }}>Mes billets</h1>
         <p style={{ opacity: 0.8, margin: "0 0 16px" }}>
           Retrouvez vos billets récents et anciens, ainsi que leur statut.
         </p>
-        <Link href="/">Voir les événements</Link>
       </header>
 
       {orders.length === 0 ? (
