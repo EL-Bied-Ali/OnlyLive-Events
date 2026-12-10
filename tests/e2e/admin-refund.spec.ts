@@ -59,7 +59,12 @@ test("an administrator can fully refund a paid order, cancelling its ticket", as
   await expect(page.getByRole("button", { name: "Rembourser" })).toBeVisible();
 
   await page.getByLabel("Motif").fill("Remboursement E2E");
-  await page.getByRole("button", { name: "Rembourser" }).click();
+  const refundButton = page.getByRole("button", { name: "Rembourser" });
+  await page.getByLabel("Motif").focus();
+  await page.keyboard.press("Tab");
+  await expect(refundButton).toBeFocused();
+  await expect(refundButton).toHaveCSS("outline-width", "3px");
+  await page.keyboard.press("Enter");
 
   // The success toast lives inside the per-payment refund form, which
   // unmounts once the page revalidates with remainingRefundableCents at

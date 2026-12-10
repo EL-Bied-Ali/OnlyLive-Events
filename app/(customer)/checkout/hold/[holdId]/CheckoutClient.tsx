@@ -229,7 +229,11 @@ export function CheckoutClient({
             {orderId ? (
               <Link href={`/orders/${orderId}`}>Voir le statut de la commande</Link>
             ) : (
-              <Link href={`/events/${eventSlug}`}>Retour à l’événement</Link>
+              <>
+                <Link href={`/events/${eventSlug}`}>Retour à l’événement</Link>
+                <br />
+                <Link href="/">Retour au catalogue</Link>
+              </>
             )}
           </div>
         )}

@@ -215,6 +215,11 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           Cet événement est annulé. Les détenteurs de billets seront contactés par OnlyLive.
         </p>
       ) : null}
+      {event.status === "sold_out" ? (
+        <p role="alert" className="live-event-alert">
+          Cet événement est complet. <Link href="/" className="live-event-alert-link">Retour au catalogue</Link>
+        </p>
+      ) : null}
 
       <section id="tickets" className="live-tickets" aria-labelledby="tickets-title">
         <div className="live-section-heading">
@@ -241,7 +246,9 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                   <span className="live-ticket-label">Accès</span>
                   <h3>{category.name}</h3>
                   {category.description ? <p>{category.description}</p> : <p>Accès officiel · Billet numérique sécurisé</p>}
-                  <span className="live-ticket-stock">{available > 0 ? `${available} places disponibles` : "Épuisé"}</span>
+                  <span className="live-ticket-stock">
+                    {available > 0 ? `${available} ${available === 1 ? "place disponible" : "places disponibles"}` : "Épuisé"}
+                  </span>
                 </div>
 
                 <div className="live-ticket-action">

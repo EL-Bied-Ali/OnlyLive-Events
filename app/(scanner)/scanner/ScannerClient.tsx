@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import type { IScannerControls } from "@zxing/browser";
+import { formatMoroccoDate } from "@/lib/formatEventDate";
 
 type ScannerDecision = "VALID" | "ALREADY_USED" | "INVALID" | "CANCELLED" | "REFUND_PENDING" | "WRONG_EVENT";
 
@@ -182,7 +183,7 @@ export function ScannerClient({
         <select id="scanner-event" value={eventId} onChange={(event) => changeEvent(event.target.value)} disabled={processing || events.length === 0}>
           {events.map((event) => <option key={event.id} value={event.id}>{event.title} · {event.venue.city}</option>)}
         </select>
-        {selectedEvent && <small>{selectedEvent.venue.name} · {new Intl.DateTimeFormat("fr-MA", { dateStyle: "full", timeStyle: "short" }).format(new Date(selectedEvent.startsAt))}</small>}
+        {selectedEvent && <small>{selectedEvent.venue.name} · {formatMoroccoDate(new Date(selectedEvent.startsAt), { dateStyle: "full", timeStyle: "short" })}</small>}
       </section>
 
       {!online && <div className="scanner-offline" role="alert">Hors connexion — les validations sont bloquées pour éviter toute double entrée.</div>}
@@ -208,7 +209,7 @@ export function ScannerClient({
           <div><p>{RESULT_COPY[result.decision].title}</p><h1>{RESULT_COPY[result.decision].message}</h1>
             {result.ticket && <small>{result.ticket.categoryName}{result.ticket.attendeeName ? ` · ${result.ticket.attendeeName}` : ""}
               {result.decision === "ALREADY_USED" && result.ticket.firstUsedAt
-                ? ` · première entrée à ${new Intl.DateTimeFormat("fr-MA", { timeStyle: "medium" }).format(new Date(result.ticket.firstUsedAt))}`
+                ? ` · première entrée à ${formatMoroccoDate(new Date(result.ticket.firstUsedAt), { timeStyle: "medium" })}`
                 : ""}
             </small>}
           </div>
@@ -223,7 +224,7 @@ export function ScannerClient({
         </form>
       </details>
 
-      {history.length > 0 && <section className="scanner-history"><h2>Derniers contrôles</h2>{history.map((scan, index) => <div key={`${scan.scannedAt}-${index}`}><span className={`scanner-dot scanner-dot-${scan.decision.toLowerCase()}`} /><strong>{RESULT_COPY[scan.decision].title}</strong><small>{new Intl.DateTimeFormat("fr-MA", { timeStyle: "medium" }).format(new Date(scan.scannedAt))}</small></div>)}</section>}
+      {history.length > 0 && <section className="scanner-history"><h2>Derniers contrôles</h2>{history.map((scan, index) => <div key={`${scan.scannedAt}-${index}`}><span className={`scanner-dot scanner-dot-${scan.decision.toLowerCase()}`} /><strong>{RESULT_COPY[scan.decision].title}</strong><small>{formatMoroccoDate(new Date(scan.scannedAt), { timeStyle: "medium" })}</small></div>)}</section>}
     </main>
   );
 }

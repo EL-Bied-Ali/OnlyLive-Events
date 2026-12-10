@@ -151,6 +151,15 @@ test("public availability respects phase quota and refreshes after a stale reser
   await prisma.user.deleteMany({ where: { email } });
 });
 
+test("event detail uses singular availability wording for one remaining place", async ({ page }) => {
+  const { event } = await createTestCategoryWithOverrides({ totalQuantity: 1 });
+
+  await page.goto(`/events/${event.slug}`);
+
+  const generalCard = page.getByRole("heading", { name: "General", exact: true }).locator("xpath=../..");
+  await expect(generalCard.locator("span.live-ticket-stock")).toHaveText("1 place disponible");
+});
+
 test("an expired hold makes the last ticket available and purchasable again", async ({ page }) => {
   const { event } = await createTestCategoryWithOverrides({
     totalQuantity: 1,
@@ -188,6 +197,14 @@ test("an expired hold makes the last ticket available and purchasable again", as
     where: { id: expiredHoldId },
     data: { expiresAt: new Date(Date.now() - 60_000) },
   });
+
+  await page.goto(`/checkout/hold/${expiredHoldId}`);
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Le délai de cette réservation est terminé." }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Retour au catalogue" })).toHaveAttribute("href", "/");
+  await expect(page.getByRole("button", { name: /Continuer vers/ })).toHaveCount(0);
+  await page.goto(`/events/${event.slug}`);
 
   await page.reload();
   const holdBeforeNewAttempt = await prisma.reservation.findUnique({
@@ -232,4 +249,12 @@ test("an expired hold makes the last ticket available and purchasable again", as
   await expect(page.getByAltText("QR code du billet")).toBeVisible();
   await expect(page.getByText("Billet valide")).toBeVisible();
   await capture(page, "expired-hold-ticket-1366.png");
+
+  await prisma.event.update({ where: { id: event.id }, data: { status: "sold_out" } });
+  await page.goto(`/events/${event.slug}`);
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Cet événement est complet." }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Retour au catalogue" })).toHaveAttribute("href", "/");
+  await expect(page.getByRole("button", { name: "Réserver" })).toHaveCount(0);
 });

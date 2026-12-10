@@ -49,6 +49,9 @@ test("scanner staff can sign in and securely reject an unknown ticket", async ({
   await page.getByRole("button", { name: "Ouvrir le scanner" }).click();
   await page.waitForURL("/scanner");
 
+  const eventPicker = page.getByLabel("Événement contrôlé");
+  await eventPicker.selectOption(eventId);
+  await expect(eventPicker).toHaveValue(eventId);
   await expect(page.getByText("Événement contrôlé")).toBeVisible();
 
   // A valid scanner session is still insufficient for a custom mutation:
@@ -60,9 +63,22 @@ test("scanner staff can sign in and securely reject an unknown ticket", async ({
   expect(missingCsrf.status()).toBe(403);
   expect(await missingCsrf.json()).toMatchObject({ error: "CSRF_REJECTED" });
 
-  await page.getByText("Saisie manuelle").click();
-  await page.getByLabel("Code du billet").fill("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
-  await page.getByRole("button", { name: "Vérifier" }).click();
+  const manualSummary = page.locator("details.scanner-manual summary");
+  await manualSummary.focus();
+  await page.keyboard.press("Enter");
+
+  const validationInput = page.getByLabel("Code du billet");
+  await expect(validationInput).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(validationInput).toBeFocused();
+  await expect(validationInput).toHaveCSS("outline-width", "3px");
+  await validationInput.fill("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
+
+  const verifyButton = page.getByRole("button", { name: "Vérifier" });
+  await page.keyboard.press("Tab");
+  await expect(verifyButton).toBeFocused();
+  await expect(verifyButton).toHaveCSS("outline-width", "3px");
+  await page.keyboard.press("Enter");
 
   await expect(page.getByRole("paragraph").filter({ hasText: /^Billet invalide$/ })).toBeVisible();
   await expect(page.getByText("Ce QR code ne correspond à aucun billet OnlyLive.")).toBeVisible();

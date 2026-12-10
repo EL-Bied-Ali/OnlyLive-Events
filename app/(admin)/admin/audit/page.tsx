@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { getAuditLog, getAuditLogEntityTypes } from "@/lib/admin/audit";
+import { formatMoroccoDate } from "@/lib/formatEventDate";
 
 export const dynamic = "force-dynamic";
 
 function formatDate(date: Date) {
-  return new Intl.DateTimeFormat("fr-MA", { dateStyle: "medium", timeStyle: "medium" }).format(date);
+  return formatMoroccoDate(date, { dateStyle: "medium", timeStyle: "medium" });
 }
 
 function actorLabel(entry: { actorType: string; actorId: string | null; actorName: string | null }) {

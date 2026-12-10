@@ -2,13 +2,14 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { legalDocumentsApproved } from "@/lib/legal/approval";
 import { formatEventDateOnly, formatEventDay, formatEventMonth } from "@/lib/formatEventDate";
+import { publicEventCatalogWhere } from "@/lib/public-events";
 import { CustomerNav } from "@/components/CustomerNav";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const events = await prisma.event.findMany({
-    where: { status: { in: ["published", "on_sale", "sold_out"] } },
+    where: publicEventCatalogWhere(new Date()),
     include: { venue: true },
     orderBy: { startsAt: "asc" },
   });
