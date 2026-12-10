@@ -14,6 +14,9 @@ export default async function HomePage() {
 
   return (
     <main style={{ maxWidth: 720, margin: "0 auto", padding: "48px 16px" }}>
+      <nav aria-label="Navigation principale" style={{ marginBottom: 24 }}>
+        <Link href="/orders">Mes billets</Link>
+      </nav>
       <h1 style={{ fontSize: 32, fontWeight: 700, marginBottom: 8 }}>OnlyLive</h1>
       <p style={{ opacity: 0.7, marginBottom: 32 }}>Billetterie officielle des événements live au Maroc</p>
 
