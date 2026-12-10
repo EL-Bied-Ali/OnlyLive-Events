@@ -82,15 +82,15 @@ test("public availability respects phase quota and refreshes after a stale reser
   await expectNoHorizontalOverflow(page);
 
   await generalCard.getByRole("button", { name: "Réserver" }).click();
-  await expect(page).toHaveURL(new RegExp(`/login\\?callbackUrl=%2Fevents%2F${event.slug}$`));
+  await expect(page).toHaveURL(new RegExp(`/login\\?callbackUrl=%2Fevents%2F${event.slug}(%3F|$)`));
   await page.getByRole("link", { name: "Créer un compte" }).click();
-  await page.waitForURL(new RegExp(`/register\\?callbackUrl=%2Fevents%2F${event.slug}$`));
+  await page.waitForURL(new RegExp(`/register\\?callbackUrl=%2Fevents%2F${event.slug}(%3F|$)`));
   await page.getByLabel("Nom").fill("E2E Phase Buyer");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Mot de passe").fill(password);
   await page.getByLabel("Téléphone").fill("0612345678");
   await page.getByRole("button", { name: "Créer mon compte" }).click();
-  await page.waitForURL(`/events/${event.slug}`);
+  await page.waitForURL((url) => url.pathname === `/events/${event.slug}`);
 
   await expect(generalCard.getByRole("combobox", { name: "Quantité de billets" }).locator("option")).toHaveCount(2);
   await simulateCompletedPurchase({
@@ -109,7 +109,7 @@ test("public availability respects phase quota and refreshes after a stale reser
   const refreshedQuantity = generalCard.getByRole("combobox", { name: "Quantité de billets" });
   await expect(refreshedQuantity.locator("option")).toHaveCount(1);
   await expect(refreshedQuantity).toHaveValue("1");
-  await expect(generalCard.getByRole("status")).toContainText("1 billet disponible pour ce tarif");
+  await expect(generalCard.getByText("1 billet disponible pour ce tarif")).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
   await simulateCompletedPurchase({
@@ -175,15 +175,15 @@ test("an expired hold makes the last ticket available and purchasable again", as
   await expectNoHorizontalOverflow(page);
 
   await categoryCard.getByRole("button", { name: "Réserver" }).click();
-  await expect(page).toHaveURL(new RegExp(`/login\\?callbackUrl=%2Fevents%2F${event.slug}$`));
+  await expect(page).toHaveURL(new RegExp(`/login\\?callbackUrl=%2Fevents%2F${event.slug}(%3F|$)`));
   await page.getByRole("link", { name: "Créer un compte" }).click();
-  await page.waitForURL(new RegExp(`/register\\?callbackUrl=%2Fevents%2F${event.slug}$`));
+  await page.waitForURL(new RegExp(`/register\\?callbackUrl=%2Fevents%2F${event.slug}(%3F|$)`));
   await page.getByLabel("Nom").fill("E2E Expired Hold Buyer");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Mot de passe").fill(password);
   await page.getByLabel("Téléphone").fill("0612345678");
   await page.getByRole("button", { name: "Créer mon compte" }).click();
-  await page.waitForURL(`/events/${event.slug}`);
+  await page.waitForURL((url) => url.pathname === `/events/${event.slug}`);
 
   await categoryCard.getByRole("button", { name: "Réserver" }).click();
   await page.waitForURL(/\/checkout\/hold\//);

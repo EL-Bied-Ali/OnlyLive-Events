@@ -4,5 +4,7 @@ interface PaymentFailureEvidence {
 }
 
 export function hasConfirmedCharipayPaymentFailure(payments: PaymentFailureEvidence[]): boolean {
-  return payments.some((payment) => payment.provider === "charipay" && payment.status === "failed");
+  return payments.some(
+    (payment) => ["charipay", "fake"].includes(payment.provider) && payment.status === "failed",
+  );
 }

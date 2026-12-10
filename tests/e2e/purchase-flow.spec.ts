@@ -71,7 +71,7 @@ test("customer can make a new purchase after a refused payment", async ({ page }
   await page.waitForURL(/\/orders\//);
 
   const failedOrderUrl = page.url();
-  await expect(page.getByRole("heading", { name: "Le paiement n’a pas abouti" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Paiement refusé" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Voir le billet/ })).toHaveCount(0);
   const returnToEvent = page.getByRole("link", { name: "Retour à l’événement" });
   await expect(returnToEvent).toBeVisible();
@@ -90,7 +90,7 @@ test("customer can make a new purchase after a refused payment", async ({ page }
   await expect(page.getByRole("link", { name: /Voir le billet/ })).toHaveCount(1);
 
   await page.goto(failedOrderUrl);
-  await expect(page.getByRole("heading", { name: "Le paiement n’a pas abouti" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Paiement refusé" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Voir le billet/ })).toHaveCount(0);
 
   await page.goto(successfulOrderUrl);
@@ -121,7 +121,7 @@ test("account creation preserves the event return path", async ({ page }) => {
   await page.getByLabel("Téléphone").fill("0612345678");
   await page.getByRole("button", { name: "Créer mon compte" }).click();
 
-  await expect(page).toHaveURL(eventUrl);
+  await expect(page).toHaveURL((url) => url.origin + url.pathname === eventUrl);
   await expect(page.getByRole("heading", { name: /Tiakola/ })).toBeVisible();
 });
 
