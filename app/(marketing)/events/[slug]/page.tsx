@@ -30,6 +30,22 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     notFound();
   }
 
+  const categoryIds = event.ticketCategories.map((category) => category.id);
+  const expiredReservations = categoryIds.length > 0
+    ? await prisma.reservation.groupBy({
+        by: ["ticketCategoryId"],
+        where: {
+          ticketCategoryId: { in: categoryIds },
+          status: "active",
+          expiresAt: { lt: now },
+        },
+        _sum: { quantity: true },
+      })
+    : [];
+  const expiredReservedByCategory = new Map(
+    expiredReservations.map((reservation) => [reservation.ticketCategoryId, reservation._sum.quantity ?? 0]),
+  );
+
   const limitedPhaseIds = event.ticketCategories.flatMap((category) =>
     category.salesPhases
       .filter((phase) => phase.phaseQuantityLimit !== null)
@@ -96,7 +112,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         {event.ticketCategories.map((category) => {
           const inventory = category.inventory;
           const available = inventory
-            ? inventory.totalQuantity - inventory.reservedQuantity - inventory.soldQuantity
+            ? inventory.totalQuantity - inventory.reservedQuantity - inventory.soldQuantity + (expiredReservedByCategory.get(category.id) ?? 0)
             : 0;
           const phasesOpenNow = salesAreOpen
             ? category.salesPhases.filter(

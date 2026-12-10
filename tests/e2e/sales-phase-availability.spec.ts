@@ -150,3 +150,88 @@ test("public availability respects phase quota and refreshes after a stale reser
   await prisma.user.delete({ where: { id: otherBuyer.id } });
   await prisma.user.deleteMany({ where: { email } });
 });
+
+test("an expired hold makes the last ticket available and purchasable again", async ({ page }) => {
+  const { event } = await createTestCategoryWithOverrides({
+    totalQuantity: 1,
+    phaseQuantityLimit: 1,
+  });
+  const email = `expired-hold-${Date.now()}@test.onlylive.ma`;
+  const password = "E2ETestPassword123!";
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/events/${event.slug}`);
+  const categoryCard = page.getByRole("heading", { name: "General", exact: true }).locator("xpath=..");
+  await expect(categoryCard.getByRole("status")).toContainText("1 billet disponible pour ce tarif");
+  await expectNoHorizontalOverflow(page);
+
+  await categoryCard.getByRole("button", { name: "Réserver" }).click();
+  await page.waitForURL(new RegExp(`/login\\?callbackUrl=%2Fevents%2F${event.slug}$`));
+  await page.getByRole("link", { name: "Créer un compte" }).click();
+  await page.waitForURL(new RegExp(`/register\\?callbackUrl=%2Fevents%2F${event.slug}$`));
+  await page.getByPlaceholder("Nom").fill("E2E Expired Hold Buyer");
+  await page.getByPlaceholder("Email").fill(email);
+  await page.getByPlaceholder(/Mot de passe/).fill(password);
+  await page.getByPlaceholder(/Téléphone/).fill("0612345678");
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await page.waitForURL(`/events/${event.slug}`);
+
+  await categoryCard.getByRole("button", { name: "Réserver" }).click();
+  await page.waitForURL(/\/checkout\/hold\//);
+  const expiredHoldId = page.url().split("/").pop()!;
+  await page.goto(`/events/${event.slug}`);
+  await expect(categoryCard.getByRole("status")).toContainText("Épuisé");
+  await expect(categoryCard.getByRole("button", { name: "Réserver" })).toHaveCount(0);
+  await capture(page, "expired-hold-sold-out-390.png");
+
+  await prisma.reservation.update({
+    where: { id: expiredHoldId },
+    data: { expiresAt: new Date(Date.now() - 60_000) },
+  });
+
+  await page.reload();
+  const holdBeforeNewAttempt = await prisma.reservation.findUnique({
+    where: { id: expiredHoldId },
+    select: { status: true },
+  });
+  expect(holdBeforeNewAttempt?.status).toBe("active");
+  await expect(categoryCard.getByRole("status")).toContainText("1 billet disponible pour ce tarif");
+  await expect(categoryCard.getByRole("button", { name: "Réserver" })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await capture(page, "expired-hold-available-390.png");
+
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.reload();
+  await expect(categoryCard.getByRole("status")).toContainText("1 billet disponible pour ce tarif");
+  await expect(categoryCard.getByRole("button", { name: "Réserver" })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await capture(page, "expired-hold-available-1366.png");
+
+  await categoryCard.getByRole("button", { name: "Réserver" }).click();
+  await page.waitForURL(/\/checkout\/hold\//);
+  const replacementHoldId = page.url().split("/").pop()!;
+  expect(replacementHoldId).not.toBe(expiredHoldId);
+  const [expiredHold, replacementHold] = await Promise.all([
+    prisma.reservation.findUnique({ where: { id: expiredHoldId }, select: { status: true } }),
+    prisma.reservation.findUnique({ where: { id: replacementHoldId }, select: { status: true, quantity: true } }),
+  ]);
+  expect(expiredHold?.status).toBe("expired");
+  expect(replacementHold).toMatchObject({ status: "active", quantity: 1 });
+
+  await page.getByRole("button", { name: "Payer" }).click();
+  await page.waitForURL(/\/pay\/fake\//);
+  await page.getByRole("button", { name: "Simuler un paiement réussi" }).click();
+  await page.waitForURL(/\/orders\//);
+  await expect(page.getByText("Payée")).toBeVisible();
+  await page.getByRole("link", { name: "Mes billets" }).click();
+  await page.waitForURL("/orders");
+  await expect(page.getByRole("link", { name: "Voir le QR code" })).toHaveCount(1);
+  await expectNoHorizontalOverflow(page);
+  await capture(page, "expired-hold-my-tickets-1366.png");
+
+  await page.getByRole("link", { name: "Voir le QR code" }).click();
+  await page.waitForURL(/\/tickets\//);
+  await expect(page.getByAltText("QR code du billet")).toBeVisible();
+  await expect(page.getByText("Valide")).toBeVisible();
+  await capture(page, "expired-hold-ticket-1366.png");
+});
