@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 interface CheckoutClientProps {
   reservationId: string;
@@ -80,7 +81,10 @@ export function CheckoutClient({
           </strong>
         </p>
       ) : (
-        <p style={{ marginBottom: 16, color: "#ff6b6b" }}>Votre réservation a expiré.</p>
+        <div role="alert" style={{ marginBottom: 16, color: "#ff6b6b" }}>
+          <p>Votre réservation a expiré.</p>
+          <Link href="/">Retour au catalogue</Link>
+        </div>
       )}
 
       {error && <p style={{ color: "#ff6b6b" }}>{error}</p>}

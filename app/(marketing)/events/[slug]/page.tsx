@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { formatMoroccoDate } from "@/lib/datetime";
 import { ReserveForm } from "./ReserveForm";
@@ -50,6 +51,12 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         </p>
       ) : null}
 
+      {event.status === "sold_out" ? (
+        <p role="alert" style={{ padding: 16, borderRadius: 10, background: "#3d1d27", color: "#ffb0c0" }}>
+          Cet événement est complet. <Link href="/" style={{ color: "inherit", textDecoration: "underline" }}>Retour au catalogue</Link>
+        </p>
+      ) : null}
+
       <h2 style={{ fontSize: 22, marginBottom: 16 }}>Billets</h2>
       <div style={{ display: "grid", gap: 24 }}>
         {event.ticketCategories.map((category) => {
@@ -66,7 +73,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               <h3 style={{ fontSize: 18, marginBottom: 4 }}>{category.name}</h3>
               {category.description && <p style={{ opacity: 0.7, marginBottom: 12 }}>{category.description}</p>}
 
-              {!openPhase && event.status !== "cancelled" ? <p style={{ opacity: 0.6 }}>Aucune vente ouverte pour le moment</p> : null}
+              {!openPhase && event.status !== "cancelled" && event.status !== "sold_out" ? <p style={{ opacity: 0.6 }}>Aucune vente ouverte pour le moment</p> : null}
 
               {openPhase && (
                 <>
