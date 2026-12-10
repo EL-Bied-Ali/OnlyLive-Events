@@ -48,6 +48,25 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
         Statut : <strong>{STATUS_LABELS[order.status] ?? order.status}</strong>
       </p>
 
+      {order.status === "failed" && (
+        <section
+          role="alert"
+          aria-labelledby="payment-refused-title"
+          style={{ border: "1px solid #8b3a4a", borderRadius: 12, padding: 20, marginBottom: 24 }}
+        >
+          <h2 id="payment-refused-title" style={{ fontSize: 20, margin: "0 0 8px" }}>
+            Paiement refusé
+          </h2>
+          <p style={{ margin: "0 0 16px" }}>
+            Le prestataire de paiement a refusé la transaction. Aucun billet n&apos;a été émis pour cette commande.
+            Pour acheter, créez une nouvelle réservation depuis l&apos;événement.
+          </p>
+          <Link href={order.event.status === "draft" ? "/" : `/events/${order.event.slug}`}>
+            {order.event.status === "draft" ? "Voir les événements" : "Retour à l'événement"}
+          </Link>
+        </section>
+      )}
+
       <div style={{ display: "grid", gap: 16 }}>
         {order.items.map((item) => (
           <div key={item.id} style={{ border: "1px solid #333", borderRadius: 12, padding: 20 }}>
