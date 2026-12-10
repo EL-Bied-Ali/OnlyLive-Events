@@ -9,10 +9,11 @@ const TOPICS = [
       <>
         <p>
           Un paiement peut être confirmé par notre prestataire quelques instants après le retour sur OnlyLive.
-          Consultez <Link href="/mes-commandes">Mes commandes</Link> : si la commande affiche « Confirmation en
-          cours », « Vérification supplémentaire en cours » ou « Traitement manuel en cours », le paiement a bien
-          été reçu et le billet apparaîtra dès que la vérification est terminée — ne relancez pas un second
-          paiement dans l’intervalle.
+          Consultez <Link href="/mes-commandes">Mes commandes</Link>. Tant que la commande affiche « Confirmation en
+          cours », le prestataire n’a pas encore confirmé le paiement. Utilisez « Vérifier le paiement » si cette
+          action apparaît et attendez la mise à jour avant toute nouvelle tentative. Si elle affiche « Vérification
+          supplémentaire en cours » ou « Traitement manuel en cours », le prestataire a confirmé le paiement, mais
+          l’émission des billets nécessite encore un traitement complémentaire.
         </p>
         <p>Si ce statut persiste anormalement longtemps, contactez le support ci-dessous.</p>
       </>

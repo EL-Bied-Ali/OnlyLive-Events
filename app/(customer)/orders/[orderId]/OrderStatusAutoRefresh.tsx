@@ -44,8 +44,11 @@ export function OrderStatusAutoRefresh({ orderId, status }: Props) {
   const router = useRouter();
   const attempts = useRef(0);
   const startedAt = useRef(0);
+  const reconciliationInFlight = useRef(false);
   const [delayed, setDelayed] = useState(false);
   const [stopped, setStopped] = useState(false);
+  const [manualCheck, setManualCheck] = useState(false);
+  const [manualFeedback, setManualFeedback] = useState<string | null>(null);
 
   const reconcilable = RECONCILABLE_STATUSES.has(status);
   const active = reconcilable || REFRESH_ONLY_STATUSES.has(status);
@@ -57,8 +60,6 @@ export function OrderStatusAutoRefresh({ orderId, status }: Props) {
     startedAt.current = Date.now();
 
     const controller = new AbortController();
-    let reconcileInFlight = false;
-
     const tick = async () => {
       attempts.current += 1;
 
@@ -66,8 +67,8 @@ export function OrderStatusAutoRefresh({ orderId, status }: Props) {
         setDelayed(true);
       }
 
-      if (reconcilable && !reconcileInFlight) {
-        reconcileInFlight = true;
+      if (reconcilable && !reconciliationInFlight.current) {
+        reconciliationInFlight.current = true;
         try {
           const response = await fetch(`/api/orders/${orderId}/reconcile-payment`, {
             method: "POST",
@@ -84,7 +85,7 @@ export function OrderStatusAutoRefresh({ orderId, status }: Props) {
           // Network hiccup, timeout, or this effect's cleanup aborting the
           // request — fail closed and keep the normal refresh schedule.
         } finally {
-          reconcileInFlight = false;
+          reconciliationInFlight.current = false;
         }
       }
 
@@ -103,6 +104,43 @@ export function OrderStatusAutoRefresh({ orderId, status }: Props) {
       controller.abort();
     };
   }, [active, reconcilable, orderId, router]);
+
+  async function verifyPayment() {
+    if (reconciliationInFlight.current) {
+      setManualFeedback("Une vérification est déjà en cours.");
+      return;
+    }
+
+    reconciliationInFlight.current = true;
+    setManualCheck(true);
+    setManualFeedback(null);
+    try {
+      const response = await fetch("/api/orders/" + orderId + "/reconcile-payment", { method: "POST" });
+      if (!response.ok) {
+        setManualFeedback(
+          response.status === 429
+            ? "Une vérification vient d’être lancée. Réessayez dans quelques secondes."
+            : "La vérification n’a pas abouti. La mise à jour automatique continue.",
+        );
+        return;
+      }
+
+      const result = (await response.json()) as { status?: string; reconciled?: boolean };
+      setManualFeedback(
+        result.status && result.status !== "pending_payment"
+          ? "Le statut a changé. Actualisation de la commande…"
+          : result.reconciled
+            ? "Paiement confirmé. Actualisation de la commande…"
+            : "Aucune confirmation reçue pour le moment. La vérification continue automatiquement.",
+      );
+      router.refresh();
+    } catch {
+      setManualFeedback("La vérification est momentanément indisponible. La mise à jour automatique continue.");
+    } finally {
+      reconciliationInFlight.current = false;
+      setManualCheck(false);
+    }
+  }
 
   if (!reconcilable) return null;
 
@@ -128,6 +166,15 @@ export function OrderStatusAutoRefresh({ orderId, status }: Props) {
               ? "Nous continuons à vérifier. Ne relancez pas un second paiement."
               : "Vous pouvez rester sur cette page ; elle se met à jour automatiquement."}
         </p>
+        <button
+          type="button"
+          className="customer-status-primary-action"
+          onClick={verifyPayment}
+          disabled={manualCheck}
+        >
+          {manualCheck ? "Vérification…" : "Vérifier le paiement"}
+        </button>
+        {manualFeedback ? <p role="status">{manualFeedback}</p> : null}
       </div>
     </div>
   );

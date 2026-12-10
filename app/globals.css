@@ -550,6 +550,11 @@ textarea {
 .live-event-facts dt { color: #6f6e78; font-size: .67rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .live-event-facts dd { margin: 0; display: grid; gap: 4px; }
 .live-event-facts dd span { color: #898892; font-size: .8rem; }
+.live-event-purchase-row { margin-top: 42px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, .9fr); align-items: stretch; gap: 20px; }
+.live-event-purchase-row .live-event-facts { margin: 0; grid-template-columns: 1fr; }
+.live-event-purchase-row .live-event-facts > div { padding: 18px 18px 18px 0; }
+.live-event-purchase-row .live-event-facts > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--live-line); }
+.live-event-purchase-row .live-hero-actions { margin-top: 0; }
 .live-event-alert { width: min(100% - 40px, 1180px); margin: 0 auto 28px; padding: 16px 18px; border: 1px solid #713444; background: #28141b; color: #ffc0cc; }
 .live-event-alert-link { color: inherit; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
 
@@ -626,6 +631,7 @@ textarea {
   .live-event-hero { width: min(100% - 28px, 1180px); grid-template-columns: 1fr; gap: 44px; padding-block: 42px 72px; }
   .live-event-visual { min-height: 72vw; order: 2; }
   .live-event-hero-copy h1 { font-size: clamp(3.6rem, 17vw, 6rem); }
+  .live-event-purchase-row { grid-template-columns: 1fr; gap: 18px; }
   .live-event-facts { grid-template-columns: 1fr; }
   .live-event-facts > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--live-line); }
   .live-ticket-card { grid-template-columns: 1fr; }
@@ -1520,6 +1526,17 @@ textarea {
   font-weight: 850;
   text-decoration: none;
   box-shadow: 0 12px 28px rgba(234, 37, 73, 0.2);
+}
+
+.customer-status-refresh button {
+  margin-top: 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.customer-status-refresh button:disabled {
+  cursor: wait;
+  opacity: .7;
 }
 
 .customer-status-primary-action:hover {
@@ -4689,6 +4706,13 @@ html { scroll-behavior: smooth; }
   .customer-ticket-pass {
     border-color: rgba(134,214,185,.18);
   }
+
+  .customer-ticket-details { display: contents; min-height: 0; padding: 0; }
+  .customer-ticket-state { order: 0; margin: 0; padding: 24px 22px 0; }
+  .customer-ticket-code { order: 1; padding: 20px 22px; border-left: 0; }
+  .customer-ticket-event-copy { order: 2; margin: 0; padding: 20px 22px 12px; }
+  .customer-ticket-facts { order: 3; margin: 0; padding: 0 22px 22px; }
+  .customer-ticket-notch { display: none; }
 
   .customer-ticket-qr {
     border-radius: 16px;

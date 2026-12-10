@@ -6,6 +6,7 @@ import { OrderStatusAutoRefresh } from "./OrderStatusAutoRefresh";
 import { formatCurrency } from "@/lib/formatCurrency";
 import { formatEventDate } from "@/lib/formatEventDate";
 import { CustomerNav } from "@/components/CustomerNav";
+import { hasConfirmedCharipayPaymentFailure } from "@/lib/orders/paymentFailure";
 
 export const dynamic = "force-dynamic";
 
@@ -94,6 +95,12 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
           tickets: true,
         },
       },
+      payments: {
+        select: {
+          provider: true,
+          status: true,
+        },
+      },
     },
   });
 
@@ -103,6 +110,20 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
 
   const refreshable = REFRESHABLE_STATUSES.has(order.status);
   const tickets = order.items.flatMap((item) => item.tickets);
+  const confirmedPaymentFailure =
+    order.status === "failed" && hasConfirmedCharipayPaymentFailure(order.payments);
+  const retryItem = order.items.length === 1 ? order.items[0] : null;
+  const retryParams = retryItem
+    ? new URLSearchParams({
+        ticketCategoryId: retryItem.ticketCategoryId,
+        salesPhaseId: retryItem.salesPhaseId,
+        quantity: String(retryItem.quantity),
+      }).toString()
+    : "";
+  const retryHref =
+    confirmedPaymentFailure && order.event.status !== "draft"
+      ? "/events/" + encodeURIComponent(order.event.slug) + (retryParams ? "?" + retryParams : "") + "#tickets"
+      : null;
   const basePresentation =
     STATUS_PRESENTATIONS[order.status] ?? {
       tone: "neutral" as const,
@@ -110,13 +131,29 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
       title: order.status,
       description: "Le statut de cette commande est affiché tel qu’il est enregistré.",
     };
-  const presentation =
+  const baseOrderPresentation =
     order.status === "paid" && tickets.length === 0
       ? {
           ...basePresentation,
           description: "Votre commande est confirmée. Vos billets sont encore en cours de préparation.",
         }
       : basePresentation;
+  const failurePresentation: StatusPresentation = confirmedPaymentFailure
+    ? {
+        tone: "danger",
+        eyebrow: "Refus confirmé par le prestataire",
+        title: "Paiement refusé",
+        description: "Le prestataire a confirmé le refus. Aucun billet n’a été émis pour cette commande.",
+        guidance: "Vous pouvez reprendre l’achat si le tarif est encore disponible.",
+      }
+    : {
+        tone: "attention",
+        eyebrow: "Statut du paiement",
+        title: "Paiement non confirmé",
+        description: "Le prestataire n’a pas confirmé le refus. Vérifiez votre relevé et contactez le support avant toute nouvelle tentative.",
+        guidance: "Ne relancez pas l’achat tant que le statut reste incertain.",
+      };
+  const presentation = order.status === "failed" ? failurePresentation : baseOrderPresentation;
   const total = formatCurrency(order.totalAmountCents, order.currency);
   const primaryTicket = tickets.length === 1 ? tickets[0] : null;
   const eventDate = formatEventDate(order.event.startsAt);
@@ -124,8 +161,6 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
   return (
     <main className="customer-order-page">
       <CustomerNav trailing={<span className="customer-order-number">Commande {order.orderNumber}</span>} />
-
-      <OrderStatusAutoRefresh orderId={order.id} status={order.status} />
 
       <section className={`customer-order-status customer-order-status-${presentation.tone}`} aria-live="polite">
         <span className="customer-status-symbol" aria-hidden="true">
@@ -141,6 +176,12 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
           <p className="customer-status-eyebrow">{presentation.eyebrow}</p>
           <h1>{presentation.title}</h1>
           <p>{presentation.description}</p>
+          <OrderStatusAutoRefresh orderId={order.id} status={order.status} />
+          {retryHref ? (
+            <Link className="customer-status-primary-action" href={retryHref}>
+              Reprendre l’achat
+            </Link>
+          ) : null}
           {presentation.guidance ? <strong>{presentation.guidance}</strong> : null}
           {refreshable ? (
             <small>Cette page se met à jour automatiquement pendant la vérification.</small>

@@ -27,4 +27,21 @@ describe("getSafeCustomerCallbackUrl", () => {
   ])("accepts the customer destination %s", (callbackUrl, expected) => {
     expect(getSafeCustomerCallbackUrl(callbackUrl)).toBe(expected);
   });
+
+  it("preserves a validated event ticket selection and tickets anchor", () => {
+    const callbackUrl =
+      "/events/concert-casablanca?ticketCategoryId=550e8400-e29b-41d4-a716-446655440000&salesPhaseId=550e8400-e29b-41d4-a716-446655440001&quantity=3&utm_source=mail#tickets";
+
+    expect(getSafeCustomerCallbackUrl(callbackUrl)).toBe(
+      "/events/concert-casablanca?ticketCategoryId=550e8400-e29b-41d4-a716-446655440000&salesPhaseId=550e8400-e29b-41d4-a716-446655440001&quantity=3#tickets",
+    );
+  });
+
+  it.each([
+    "/events/concert?ticketCategoryId=bad&salesPhaseId=550e8400-e29b-41d4-a716-446655440001&quantity=2#tickets",
+    "/events/concert?ticketCategoryId=550e8400-e29b-41d4-a716-446655440000&salesPhaseId=550e8400-e29b-41d4-a716-446655440001&quantity=0#tickets",
+    "/events/concert?ticketCategoryId=550e8400-e29b-41d4-a716-446655440000&ticketCategoryId=550e8400-e29b-41d4-a716-446655440002&salesPhaseId=550e8400-e29b-41d4-a716-446655440001&quantity=2#tickets",
+  ])("drops invalid event selection parameters from %s", (callbackUrl) => {
+    expect(getSafeCustomerCallbackUrl(callbackUrl)).toBe("/events/concert#tickets");
+  });
 });

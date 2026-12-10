@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { formatCurrency } from "@/lib/formatCurrency";
 
 const AVAILABILITY_ERRORS = new Set([
   "CATEGORY_NOT_AVAILABLE",
@@ -14,20 +15,45 @@ const AVAILABILITY_ERRORS = new Set([
 ]);
 
 interface ReserveFormProps {
+  eventSlug: string;
   ticketCategoryId: string;
   salesPhaseId: string;
   available: number;
   maxPerOrder: number;
+  priceCents: number;
+  currency: string;
+  initialQuantity: number;
+  resumeSelection: boolean;
+  selectionNotice: string | null;
 }
 
-export function ReserveForm({ ticketCategoryId, salesPhaseId, available, maxPerOrder }: ReserveFormProps) {
+export function ReserveForm({
+  eventSlug,
+  ticketCategoryId,
+  salesPhaseId,
+  available,
+  maxPerOrder,
+  priceCents,
+  currency,
+  initialQuantity,
+  resumeSelection,
+  selectionNotice,
+}: ReserveFormProps) {
   const router = useRouter();
   const { status } = useSession();
-  const [quantity, setQuantity] = useState(1);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [quantity, setQuantity] = useState(initialQuantity);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [isRefreshing, startTransition] = useTransition();
   const selectedQuantity = Math.min(quantity, available, maxPerOrder);
+
+  useEffect(() => {
+    if (!resumeSelection) return;
+
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    formRef.current?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "center" });
+  }, [resumeSelection]);
 
   if (available <= 0) {
     return <p role="status" className="live-ticket-unavailable">Épuisé</p>;
@@ -41,7 +67,13 @@ export function ReserveForm({ ticketCategoryId, salesPhaseId, available, maxPerO
       return;
     }
     if (status === "unauthenticated") {
-      router.push(`/login?callbackUrl=${encodeURIComponent(window.location.pathname)}`);
+      const callbackUrl = new URL(`/events/${encodeURIComponent(eventSlug)}`, window.location.origin);
+      callbackUrl.searchParams.set("ticketCategoryId", ticketCategoryId);
+      callbackUrl.searchParams.set("salesPhaseId", salesPhaseId);
+      callbackUrl.searchParams.set("quantity", String(selectedQuantity));
+      callbackUrl.hash = "tickets";
+      const returnTo = `${callbackUrl.pathname}${callbackUrl.search}${callbackUrl.hash}`;
+      router.push(`/login?callbackUrl=${encodeURIComponent(returnTo)}`);
       return;
     }
 
@@ -80,9 +112,14 @@ export function ReserveForm({ ticketCategoryId, salesPhaseId, available, maxPerO
   }
 
   return (
-    <form onSubmit={handleSubmit} className="live-reserve-form">
+    <form ref={formRef} onSubmit={handleSubmit} className="live-reserve-form">
       <p role="status" aria-live="polite" className="live-ticket-stock live-reserve-availability">
         {available} {available === 1 ? "billet disponible" : "billets disponibles"} pour ce tarif
+      </p>
+      {selectionNotice ? <p role="status" className="live-reserve-selection-notice">{selectionNotice}</p> : null}
+      <p className="live-reserve-total" aria-live="polite">
+        <span>Total pour {selectedQuantity} {selectedQuantity === 1 ? "billet" : "billets"}</span>
+        <strong>{formatCurrency(priceCents * selectedQuantity, currency)}</strong>
       </p>
       <label htmlFor={`quantity-${ticketCategoryId}`}>Quantité</label>
       <select

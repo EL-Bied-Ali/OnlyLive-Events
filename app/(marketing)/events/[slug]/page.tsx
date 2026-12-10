@@ -11,11 +11,28 @@ import {
   formatEventYear,
 } from "@/lib/formatEventDate";
 import { CustomerNav } from "@/components/CustomerNav";
+import {
+  clampRequestedTicketQuantity,
+  parseRequestedTicketSelection,
+} from "@/lib/tickets/selection";
 
 export const dynamic = "force-dynamic";
 
-export default async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+type EventSearchParams = {
+  ticketCategoryId?: string | string[];
+  salesPhaseId?: string | string[];
+  quantity?: string | string[];
+};
+
+export default async function EventPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<EventSearchParams>;
+}) {
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const requestedSelection = parseRequestedTicketSelection(query);
 
   const event = await prisma.event.findFirst({
     where: { slug, status: { not: "draft" } },
@@ -103,6 +120,32 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         )
       : 0;
   };
+  const requestedCategory = requestedSelection
+    ? event.ticketCategories.find((category) => category.id === requestedSelection.ticketCategoryId) ?? null
+    : null;
+  const requestedPhase = requestedCategory?.salesPhases.find(
+    (phase) => phase.id === requestedSelection?.salesPhaseId,
+  ) ?? null;
+  const restoredPhase =
+    salesAreOpen &&
+    requestedCategory &&
+    requestedPhase &&
+    requestedPhase.startsAt <= now &&
+    (!requestedPhase.endsAt || requestedPhase.endsAt > now) &&
+    availableForPhase(availableForCategory(requestedCategory), requestedPhase) > 0
+      ? requestedPhase
+      : null;
+  const restoredAvailable =
+    restoredPhase && requestedCategory
+      ? availableForPhase(availableForCategory(requestedCategory), restoredPhase)
+      : 0;
+  const restoredQuantity =
+    restoredPhase && requestedSelection
+      ? clampRequestedTicketQuantity(requestedSelection.quantity, restoredAvailable, event.maxTicketsPerUser)
+      : 1;
+  const selectionUnavailable = requestedSelection !== null && restoredPhase === null;
+  const selectionQuantityAdjusted =
+    restoredPhase !== null && requestedSelection !== null && restoredQuantity !== requestedSelection.quantity;
   const eventDay = formatEventDay(event.startsAt);
   const eventMonth = formatEventMonth(event.startsAt, "long");
   const eventMonthNumber = formatEventMonthNumber(event.startsAt);
@@ -165,6 +208,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           <p className="live-kicker"><span aria-hidden="true" /> OnlyLive présente</p>
           <h1 id="event-title">{event.title}</h1>
           <p className="live-event-description">{event.description}</p>
+          <div className="live-event-purchase-row">
           <dl className="live-event-facts">
             <div><dt>Date</dt><dd><strong>{eventDay} {eventMonth}</strong><span>{eventYear} · {eventTime}</span></dd></div>
             <div><dt>Lieu</dt><dd><strong>{event.venue.name}</strong><span>{event.venue.city}, Maroc</span></dd></div>
@@ -207,6 +251,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               )}
             </p>
           </div>
+          </div>
         </div>
       </section>
 
@@ -222,6 +267,11 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
       ) : null}
 
       <section id="tickets" className="live-tickets" aria-labelledby="tickets-title">
+        {selectionUnavailable ? (
+          <p role="status" className="live-ticket-selection-notice">
+            Le tarif choisi n’est plus disponible. Sélectionnez un tarif encore ouvert.
+          </p>
+        ) : null}
         <div className="live-section-heading">
           <p>Choisissez votre expérience</p>
           <h2 id="tickets-title">Billets</h2>
@@ -237,6 +287,9 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             const openPhase = phasesOpenNow.find(
               (phase) => availableForPhase(available, phase) > 0,
             );
+            const isResumingSelection =
+              restoredPhase !== null && requestedCategory?.id === category.id && restoredPhase.id === requestedSelection?.salesPhaseId;
+            const selectedPhase = isResumingSelection ? restoredPhase : openPhase;
             const phaseIsSoldOut = available > 0 && phasesOpenNow.length > 0 && !openPhase;
 
             return (
@@ -259,18 +312,28 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                     <p role="status" className="live-ticket-unavailable">Ce tarif est épuisé.</p>
                   ) : null}
 
-                  {openPhase ? (
+                  {selectedPhase ? (
                     <>
                       <p className="live-ticket-price">
-                        <small>{openPhase.name}</small>
-                        <strong>{formatCurrency(openPhase.priceCents, openPhase.currency)}</strong>
+                        <small>{selectedPhase.name}</small>
+                        <strong>{formatCurrency(selectedPhase.priceCents, selectedPhase.currency)}</strong>
                       </p>
                       <ReserveForm
-                        key={openPhase.id}
+                        key={selectedPhase.id}
+                        eventSlug={event.slug}
                         ticketCategoryId={category.id}
-                        salesPhaseId={openPhase.id}
-                        available={availableForPhase(available, openPhase)}
+                        salesPhaseId={selectedPhase.id}
+                        available={availableForPhase(available, selectedPhase)}
                         maxPerOrder={event.maxTicketsPerUser}
+                        priceCents={selectedPhase.priceCents}
+                        currency={selectedPhase.currency}
+                        initialQuantity={isResumingSelection ? restoredQuantity : 1}
+                        resumeSelection={isResumingSelection}
+                        selectionNotice={
+                          isResumingSelection && selectionQuantityAdjusted
+                            ? `La quantité a été ajustée à ${restoredQuantity} billet${restoredQuantity > 1 ? "s" : ""} selon les disponibilités actuelles et la limite par commande.`
+                            : null
+                        }
                       />
                     </>
                   ) : null}
