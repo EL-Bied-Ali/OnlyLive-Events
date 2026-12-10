@@ -1,12 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { getSafeCustomerCallbackUrl } from "@/lib/auth/customerCallbackUrl";
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = getSafeCustomerCallbackUrl(searchParams.get("callbackUrl"));
   const [form, setForm] = useState({ name: "", email: "", password: "", phone: "" });
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -27,8 +30,16 @@ export default function RegisterPage() {
         return;
       }
 
-      await signIn("credentials", { email: form.email, password: form.password, redirect: false });
-      router.push("/");
+      const signInResult = await signIn("credentials", {
+        email: form.email,
+        password: form.password,
+        redirect: false,
+      });
+      if (signInResult?.error) {
+        setError("Compte créé, mais la connexion a échoué. Connectez-vous pour continuer.");
+        return;
+      }
+      router.push(callbackUrl);
       router.refresh();
     } finally {
       setSubmitting(false);
@@ -78,8 +89,16 @@ export default function RegisterPage() {
         </button>
       </form>
       <p style={{ marginTop: 16 }}>
-        Déjà un compte ? <Link href="/login">Se connecter</Link>
+        Déjà un compte ? <Link href={`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`}>Se connecter</Link>
       </p>
     </main>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense>
+      <RegisterForm />
+    </Suspense>
   );
 }

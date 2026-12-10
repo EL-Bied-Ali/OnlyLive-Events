@@ -27,22 +27,26 @@ async function expectNoHorizontalOverflow(page: import("@playwright/test").Page)
  * isolated Playwright database before this test runs.
  */
 test("customer can browse, reserve, pay, and receive a ticket", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 375, height: 812 });
   const uniqueSuffix = Date.now();
   const email = `e2e-${uniqueSuffix}@test.onlylive.ma`;
   const password = "E2ETestPassword123!";
 
-  await page.goto("/register");
+  await page.goto("/");
+  await page.getByRole("link", { name: E2E_EVENT.title }).click();
+  await page.waitForURL(new RegExp(`/events/${E2E_EVENT.slug}$`));
+  await page.getByRole("button", { name: "Réserver" }).first().click();
+  await page.waitForURL(new RegExp(`/login\\?callbackUrl=%2Fevents%2F${E2E_EVENT.slug}$`));
+  await page.getByRole("link", { name: "Créer un compte" }).click();
+  await page.waitForURL(new RegExp(`/register\\?callbackUrl=%2Fevents%2F${E2E_EVENT.slug}$`));
   await page.getByPlaceholder("Nom").fill("E2E Test Buyer");
   await page.getByPlaceholder("Email").fill(email);
   await page.getByPlaceholder(/Mot de passe/).fill(password);
   await page.getByPlaceholder(/Téléphone/).fill("0612345678");
   await page.getByRole("button", { name: "Créer mon compte" }).click();
 
-  await page.waitForURL("/");
-
-  await page.getByRole("link", { name: E2E_EVENT.title }).click();
-  await page.waitForURL(/\/events\//);
+  await page.waitForURL(new RegExp(`/events/${E2E_EVENT.slug}$`));
+  await expect(page.getByRole("button", { name: "Réserver" }).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Réserver" }).first().click();
   await page.waitForURL(/\/checkout\/hold\//);

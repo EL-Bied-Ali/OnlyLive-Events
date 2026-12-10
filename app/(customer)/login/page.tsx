@@ -63,7 +63,7 @@ function LoginForm() {
         </button>
       </form>
       <p style={{ marginTop: 16 }}>
-        Pas encore de compte ? <Link href="/register">Créer un compte</Link>
+        Pas encore de compte ? <Link href={`/register?callbackUrl=${encodeURIComponent(callbackUrl)}`}>Créer un compte</Link>
       </p>
     </main>
   );
