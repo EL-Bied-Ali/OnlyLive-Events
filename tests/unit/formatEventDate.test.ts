@@ -27,8 +27,11 @@ describe("Morocco event date formatting", () => {
   });
 
   it("calculates the start of the Casablanca calendar day", () => {
-    const justAfterMidnight = new Date("2026-12-10T00:15:00+01:00");
+    // Historical instant again (see the comment above) -- Morocco's DST-like
+    // schedule is government-announced and can differ from what this test
+    // assumed when it was written for a date that was still in the future.
+    const justAfterMidnight = new Date("2025-11-10T00:15:00+01:00");
 
-    expect(startOfMoroccoDay(justAfterMidnight).toISOString()).toBe("2026-12-09T23:00:00.000Z");
+    expect(startOfMoroccoDay(justAfterMidnight).toISOString()).toBe("2025-11-09T23:00:00.000Z");
   });
 });
