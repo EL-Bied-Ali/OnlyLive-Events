@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { formatCurrency } from "@/lib/formatCurrency";
 
 const AVAILABILITY_ERRORS = new Set([
   "CATEGORY_NOT_AVAILABLE",
@@ -47,6 +46,13 @@ export function ReserveForm({
   const [submitting, setSubmitting] = useState(false);
   const [isRefreshing, startTransition] = useTransition();
   const selectedQuantity = Math.min(quantity, available, maxPerOrder);
+  const formattedTotal = new Intl.NumberFormat("fr-FR", {
+    style: "currency",
+    currency,
+    currencyDisplay: "code",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format((priceCents * selectedQuantity) / 100);
 
   useEffect(() => {
     if (!resumeSelection) return;
@@ -117,10 +123,6 @@ export function ReserveForm({
         {available} {available === 1 ? "billet disponible" : "billets disponibles"} pour ce tarif
       </p>
       {selectionNotice ? <p role="status" className="live-reserve-selection-notice">{selectionNotice}</p> : null}
-      <p className="live-reserve-total" aria-live="polite">
-        <span>Total pour {selectedQuantity} {selectedQuantity === 1 ? "billet" : "billets"}</span>
-        <strong>{formatCurrency(priceCents * selectedQuantity, currency)}</strong>
-      </p>
       <label htmlFor={`quantity-${ticketCategoryId}`}>Quantité</label>
       <select
         id={`quantity-${ticketCategoryId}`}
@@ -135,9 +137,15 @@ export function ReserveForm({
           </option>
         ))}
       </select>
-      <button type="submit" disabled={submitting || isRefreshing || status === "loading"}>
-        {isRefreshing ? "Actualisation…" : submitting ? "Réservation…" : status === "loading" ? "Vérification…" : "Réserver"}<span aria-hidden="true">→</span>
-      </button>
+      <div className="live-reserve-submit">
+        <p className="live-reserve-total" aria-live="polite">
+          <span>Total pour {selectedQuantity} {selectedQuantity === 1 ? "billet" : "billets"} :</span>
+          <strong>{formattedTotal}</strong>
+        </p>
+        <button type="submit" disabled={submitting || isRefreshing || status === "loading"}>
+          {isRefreshing ? "Actualisation…" : submitting ? "Réservation…" : status === "loading" ? "Vérification…" : "Réserver"}<span aria-hidden="true">→</span>
+        </button>
+      </div>
       {error ? <span className="live-reserve-error" role="alert">{error}</span> : null}
     </form>
   );

@@ -4,10 +4,9 @@ import { prisma } from "@/lib/db";
 import { ReserveForm } from "./ReserveForm";
 import { formatCurrency } from "@/lib/formatCurrency";
 import {
+  formatEventDate,
   formatEventDay,
-  formatEventMonth,
   formatEventMonthNumber,
-  formatEventTime,
   formatEventYear,
 } from "@/lib/formatEventDate";
 import { CustomerNav } from "@/components/CustomerNav";
@@ -146,11 +145,10 @@ export default async function EventPage({
   const selectionUnavailable = requestedSelection !== null && restoredPhase === null;
   const selectionQuantityAdjusted =
     restoredPhase !== null && requestedSelection !== null && restoredQuantity !== requestedSelection.quantity;
+  const eventDate = formatEventDate(event.startsAt, "long");
   const eventDay = formatEventDay(event.startsAt);
-  const eventMonth = formatEventMonth(event.startsAt, "long");
   const eventMonthNumber = formatEventMonthNumber(event.startsAt);
   const eventYear = formatEventYear(event.startsAt);
-  const eventTime = formatEventTime(event.startsAt);
   const openPrices = salesAreOpen
     ? event.ticketCategories.flatMap((category) =>
         category.salesPhases
@@ -210,8 +208,8 @@ export default async function EventPage({
           <p className="live-event-description">{event.description}</p>
           <div className="live-event-purchase-row">
           <dl className="live-event-facts">
-            <div><dt>Date</dt><dd><strong>{eventDay} {eventMonth}</strong><span>{eventYear} · {eventTime}</span></dd></div>
-            <div><dt>Lieu</dt><dd><strong>{event.venue.name}</strong><span>{event.venue.city}, Maroc</span></dd></div>
+            <div><dt>Date</dt><dd>{eventDate}</dd></div>
+            <div><dt>Lieu</dt><dd>{event.venue.name}<span>{event.venue.city}, Maroc</span></dd></div>
           </dl>
           <div className="live-hero-actions">
             {salesAreOpen && fromPrice ? (

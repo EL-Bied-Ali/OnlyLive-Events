@@ -577,6 +577,9 @@ textarea {
 .live-reserve-form { display: grid; grid-template-columns: 82px 1fr; gap: 8px; }
 .live-reserve-form label { grid-column: 1 / -1; color: #9695a0; font-size: .65rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .live-reserve-form select { min-height: 50px; padding: 0 12px; border: 1px solid #383741; border-radius: 0; background: #08080b; color: #fff; }
+.live-reserve-submit { min-width: 0; display: grid; gap: 8px; }
+.live-reserve-total { min-width: 0; margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 6px; color: #d7d6dc; font-size: .72rem; line-height: 1.25; white-space: nowrap; }
+.live-reserve-total strong { flex-shrink: 0; font-size: .78rem; }
 .live-reserve-form button { min-height: 50px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 0; border-radius: 0; background: var(--live-coral); color: #fff; font-weight: 900; cursor: pointer; }
 .live-reserve-form button:hover:not(:disabled) { background: #ff496a; }
 .live-reserve-form button:disabled { opacity: .55; cursor: wait; }
@@ -630,8 +633,10 @@ textarea {
   .live-footer { width: min(100% - 28px, 1180px); align-items: flex-start; flex-direction: column; }
   .live-event-hero { width: min(100% - 28px, 1180px); grid-template-columns: 1fr; gap: 44px; padding-block: 42px 72px; }
   .live-event-visual { min-height: 72vw; order: 2; }
+  .live-event-hero-copy { display: flex; flex-direction: column; }
   .live-event-hero-copy h1 { font-size: clamp(3.6rem, 17vw, 6rem); }
-  .live-event-purchase-row { grid-template-columns: 1fr; gap: 18px; }
+  .live-event-purchase-row { grid-template-columns: 1fr; gap: 18px; order: 1; margin-top: 22px; }
+  .live-event-description { order: 2; margin-top: 24px; }
   .live-event-facts { grid-template-columns: 1fr; }
   .live-event-facts > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--live-line); }
   .live-ticket-card { grid-template-columns: 1fr; }
@@ -3107,10 +3112,6 @@ textarea {
 .live-home-intro,
 .live-event-description {
   animation: live-reveal-up 620ms 300ms cubic-bezier(.2,.75,.25,1) both;
-}
-
-.live-event-facts {
-  animation: live-reveal-up 620ms 390ms cubic-bezier(.2,.75,.25,1) both;
 }
 
 .live-event-visual {
