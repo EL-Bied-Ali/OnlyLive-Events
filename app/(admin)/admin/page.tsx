@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getAdminOverview } from "@/lib/admin/dashboard";
+import { formatMoroccoDate } from "@/lib/formatEventDate";
 
 const ORDER_LABELS: Record<string, string> = {
   pending_payment: "Paiement en attente",
@@ -26,7 +27,7 @@ export default async function AdminDashboardPage() {
           <p className="admin-eyebrow">Pilotage</p>
           <h1>Vue d’ensemble</h1>
         </div>
-        <p className="admin-date">{new Intl.DateTimeFormat("fr-MA", { dateStyle: "long" }).format(new Date())}</p>
+        <p className="admin-date">{formatMoroccoDate(new Date(), { dateStyle: "long" })}</p>
       </header>
 
       {metrics.attentionOrders > 0 && (
@@ -79,7 +80,7 @@ export default async function AdminDashboardPage() {
               const progress = inventory.total ? Math.round((inventory.sold / inventory.total) * 100) : 0;
               return (
                 <article key={event.id}>
-                  <div><strong>{event.title}</strong><span>{event.venue.city} · {new Intl.DateTimeFormat("fr-MA", { dateStyle: "medium" }).format(event.startsAt)}</span></div>
+                  <div><strong>{event.title}</strong><span>{event.venue.city} · {formatMoroccoDate(event.startsAt, { dateStyle: "medium" })}</span></div>
                   <div className="admin-progress"><i style={{ width: `${progress}%` }} /><span>{inventory.sold}/{inventory.total}</span></div>
                 </article>
               );

@@ -11,6 +11,13 @@ const adminSeedSchema = z.object({
 });
 
 async function main() {
+  const seedNow = new Date();
+  const salesOpenAt = new Date(seedNow.getTime() - 24 * 60 * 60 * 1000);
+  const earlyBirdStartsAt = new Date(seedNow.getTime() - 180 * 24 * 60 * 60 * 1000);
+  const eventStartsAt = new Date(seedNow.getTime() + 30 * 24 * 60 * 60 * 1000);
+  const doorsOpenAt = new Date(eventStartsAt.getTime() - 90 * 60 * 1000);
+  const salesCloseAt = new Date(eventStartsAt.getTime() - 60 * 60 * 1000);
+
   const venue = await prisma.venue.upsert({
     where: { id: "venue-casablanca-arena" },
     update: {},
@@ -26,19 +33,25 @@ async function main() {
 
   const event = await prisma.event.upsert({
     where: { slug: "tiakola-casablanca-2026" },
-    update: {},
+    update: {
+      coverImageUrl: "/events/tiakola-casablanca-2026/poster.webp",
+      startsAt: eventStartsAt,
+      doorsOpenAt,
+      salesOpenAt,
+      salesCloseAt,
+    },
     create: {
       slug: "tiakola-casablanca-2026",
       title: "Tiakola — Live à Casablanca",
       description:
         "Tiakola en concert exceptionnel à Casablanca. Une soirée live organisée par OnlyLive.",
       venueId: venue.id,
-      startsAt: new Date("2026-12-05T20:00:00+01:00"),
-      doorsOpenAt: new Date("2026-12-05T18:30:00+01:00"),
-      salesOpenAt: new Date("2026-01-01T00:00:00+01:00"),
-      salesCloseAt: new Date("2026-12-05T19:00:00+01:00"),
+      startsAt: eventStartsAt,
+      doorsOpenAt,
+      salesOpenAt,
+      salesCloseAt,
       status: "on_sale",
-      coverImageUrl: null,
+      coverImageUrl: "/events/tiakola-casablanca-2026/poster.webp",
     },
   });
 
@@ -76,19 +89,28 @@ async function main() {
             ticketCategoryId: ticketCategory.id,
             name: `${category.name} Early Bird`,
             priceCents: category.earlyBirdPrice,
-            startsAt: new Date("2026-01-01T00:00:00+01:00"),
-            endsAt: new Date("2026-06-01T00:00:00+01:00"),
+            startsAt: earlyBirdStartsAt,
+            endsAt: salesOpenAt,
             sortOrder: 0,
           },
           {
             ticketCategoryId: ticketCategory.id,
             name: `${category.name} Phase 1`,
             priceCents: category.phase1Price,
-            startsAt: new Date("2026-06-01T00:00:00+01:00"),
+            startsAt: salesOpenAt,
             endsAt: null,
             sortOrder: 1,
           },
         ],
+      });
+    } else {
+      await prisma.salesPhase.updateMany({
+        where: { ticketCategoryId: ticketCategory.id, name: `${category.name} Early Bird` },
+        data: { startsAt: earlyBirdStartsAt, endsAt: salesOpenAt },
+      });
+      await prisma.salesPhase.updateMany({
+        where: { ticketCategoryId: ticketCategory.id, name: `${category.name} Phase 1` },
+        data: { startsAt: salesOpenAt, endsAt: null },
       });
     }
   }

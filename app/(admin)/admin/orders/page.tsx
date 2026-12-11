@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getAdminOrders, isOrderStatus } from "@/lib/admin/dashboard";
+import { formatMoroccoDate } from "@/lib/formatEventDate";
 
 const FILTERS = [
   ["", "Toutes"],
@@ -63,7 +64,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
                     <td>{order.items.map((item) => `${item.quantity}× ${item.ticketCategory.name}`).join(", ")}</td>
                     <td><span className={`admin-status admin-status-${order.status}`}>{ORDER_LABELS[order.status] ?? order.status}</span><small>{payment?.provider ?? "—"}</small></td>
                     <td>{money(order.totalAmountCents, order.currency)}</td>
-                    <td>{new Intl.DateTimeFormat("fr-MA", { dateStyle: "medium", timeStyle: "short" }).format(order.createdAt)}</td>
+                    <td>{formatMoroccoDate(order.createdAt, { dateStyle: "medium", timeStyle: "short" })}</td>
                     <td><Link href={`/admin/orders/${order.id}`}>Détails</Link></td>
                   </tr>
                 );
